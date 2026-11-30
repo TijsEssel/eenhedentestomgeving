@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unit & Quantity Semantic Converter (QSL / USL)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Meldingen container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-mono font-bold text-base shadow-inner">
+          QSL
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
+            Unit &amp; Quantity Semantic Converter
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+              QSL &amp; USL
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400">
+            Semantische dimensie-analyse &amp; lineaire eenheidsomrekening vanuit de map <code class="mono text-slate-300">./data/</code>
+          </p>
+        </div>
+      </div>
+
+      <!-- Status & Dataset Beheer -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span id="dataset-badge" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 font-mono">
+          0 grootheden · 0 eenheden
+        </span>
+        <span id="source-status-badge" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
+          Bron: ./data/
+        </span>
+        <button onclick="reloadFromDataFolder(true)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition shadow-sm cursor-pointer">
+          Herlaad standaardgegevens uit ./data/
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigatie Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="flex space-x-1 overflow-x-auto pb-px" aria-label="Tabs">
+        <button onclick="switchTab('omrekenen')" id="tab-btn-omrekenen" class="tab-btn px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-indigo-400 text-white bg-slate-800/70 whitespace-nowrap cursor-pointer">
+          Omrekenen
+        </button>
+        <button onclick="switchTab('grootheden')" id="tab-btn-grootheden" class="tab-btn px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 whitespace-nowrap cursor-pointer">
+          Grootheden beheren <span id="tab-count-grootheden" class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+        </button>
+        <button onclick="switchTab('eenheden')" id="tab-btn-eenheden" class="tab-btn px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 whitespace-nowrap cursor-pointer">
+          Eenheden beheren <span id="tab-count-eenheden" class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+        </button>
+        <button onclick="switchTab('validatie')" id="tab-btn-validatie" class="tab-btn px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 whitespace-nowrap cursor-pointer">
+          Syntax &amp; Validatie <span id="tab-count-errors" class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Fallback Banner (wanneer ./data/ niet automatisch geladen kon worden, bv. via file://) -->
+    <div id="local-fallback-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-5 shadow-xs space-y-4">
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-sm font-bold text-amber-950 flex items-center gap-2">
+            Gegevensbestanden uit <code class="mono bg-amber-100 px-1.5 py-0.5 rounded">./data/</code> handmatig selecteren
+          </h2>
+          <p id="fallback-reason-text" class="text-xs text-amber-900 leading-relaxed max-w-3xl">
+            Uw browser blokkeert het automatisch uitlezen van lokale bestanden (bijvoorbeeld wanneer deze pagina rechtstreeks vanaf schijf via <code class="mono">file://</code> is geopend). Selecteer of sleep de bestanden <code class="mono font-semibold">grootheden.csv</code> en <code class="mono font-semibold">eenheden.csv</code> uit de map <code class="mono font-semibold">data/</code> om de applicatie te vullen.
+          </p>
+        </div>
+        <button onclick="reloadFromDataFolder(true)" class="px-3 py-1.5 rounded-xl bg-amber-200/80 hover:bg-amber-200 text-amber-950 text-xs font-semibold transition shrink-0 cursor-pointer">
+          Opnieuw proberen uit ./data/
+        </button>
+      </div>
+
+      <!-- Drag-and-Drop + Directe bestandskiezer -->
+      <div id="fallback-dropzone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDropFiles(event)" class="rounded-xl border-2 border-dashed border-amber-400/80 bg-white/80 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 transition">
+        <div class="text-xs text-slate-700 space-y-1 text-center sm:text-left">
+          <p class="font-semibold text-slate-900">Sleep beide bestanden uit de map <code class="mono">data/</code> hierheen</p>
+          <p class="text-slate-500">De applicatie herkent automatisch welk bestand de grootheden en welk bestand de eenheden bevat.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer transition shadow-xs">
+            Selecteer bestanden uit data/
+            <input type="file" multiple accept=".csv,.txt" onchange="handleManualFilesInput(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: OMREKENEN                                                      -->
+    <!-- ===================================================================== -->
+    <section id="view-omrekenen" class="space-y-6">
+
+      <!-- Conversielink Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-800">Directe conversie-URL</h2>
+            <p class="text-xs text-slate-500">
+              Stuur parameters rechtstreeks mee via <code class="mono bg-slate-100 px-1 rounded">?waarde=...&amp;van=...&amp;naar=...</code> (ondersteunt ID, symbool of naam).
+            </p>
+          </div>
+          <button onclick="copyShareUrl()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-xs self-start sm:self-auto cursor-pointer">
+            Kopieer conversielink
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="flex-1 flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs mono text-slate-700 overflow-x-auto">
+            <span id="url-base-preview" class="text-slate-400 select-none shrink-0"></span>
+            <input id="url-query-input" type="text" onkeydown="if(event.key==='Enter') applyManualUrlQuery()" class="bg-transparent border-none focus:outline-none text-indigo-700 font-medium w-full min-w-[200px]" placeholder="?waarde=1&van=...&naar=..." />
+          </div>
+          <button onclick="applyManualUrlQuery()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition shrink-0 cursor-pointer">
+            Toepassen
+          </button>
+        </div>
+      </div>
+
+      <!-- Hoofd Conversie Paneel -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Linkerkolom: Invoer & Selectie (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <h2 class="text-base font-bold text-slate-900">Eenheden omrekenen</h2>
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+              <input id="chk-strict-quantity" type="checkbox" onchange="onFilterChange()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+              <span>Strikt binnen identieke grootheid</span>
+            </label>
+          </div>
+
+          <!-- Filter op Grootheid & Referentiestelsel -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="sel-grootheid" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                Filter op Grootheid
+              </label>
+              <select id="sel-grootheid" onchange="onFilterChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none">
+                <option value="">Alle grootheden</option>
+              </select>
+            </div>
+            <div>
+              <label for="sel-stelsel" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                Filter op Referentiestelsel
+              </label>
+              <select id="sel-stelsel" onchange="onFilterChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none">
+                <option value="">Alle stelsels</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Waarde Invoer -->
+          <div>
+            <label for="inp-waarde" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+              Waarde
+            </label>
+            <div class="relative">
+              <input id="inp-waarde" type="number" step="any" value="1" oninput="runConversion()" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-lg font-mono font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none" placeholder="Voer een waarde in..." />
+              <span id="inp-unit-badge" class="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-mono font-medium">
+                —
+              </span>
+            </div>
+          </div>
+
+          <!-- Van / Wissel / Naar -->
+          <div class="grid grid-cols-1 sm:grid-cols-11 gap-3 items-end">
+            <div class="sm:col-span-5">
+              <label for="sel-van" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                Van eenheid
+              </label>
+              <select id="sel-van" onchange="onFromUnitChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+              </select>
+            </div>
+
+            <div class="sm:col-span-1 flex justify-center">
+              <button onclick="swapUnits()" title="Wissel eenheden om" class="p-2.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 border border-slate-200 transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+              </button>
+            </div>
+
+            <div class="sm:col-span-5">
+              <label for="sel-naar" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                Naar eenheid
+              </label>
+              <select id="sel-naar" onchange="runConversion()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+              </select>
+            </div>
+          </div>
+
+          <!-- Semantische Waarschuwing -->
+          <div id="semantic-warning-box" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-4 text-amber-900 text-xs space-y-1">
+            <div class="font-bold text-amber-950">
+              Semantische specialisatie-waarschuwing
+            </div>
+            <p id="semantic-warning-text" class="leading-relaxed"></p>
+          </div>
+
+          <!-- Resultaat Kaart -->
+          <div class="rounded-2xl bg-slate-900 text-white p-5 space-y-3 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Resultaat</span>
+              <div id="result-badges" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <div class="flex flex-wrap items-baseline gap-3">
+              <span id="result-value" class="text-2xl sm:text-3xl font-mono font-bold text-indigo-300 break-all">—</span>
+              <span id="result-unit-symbol" class="text-base sm:text-lg font-mono text-slate-300"></span>
+              <button onclick="copyResultValue()" title="Kopieer resultaat" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition cursor-pointer">
+                Kopieer
+              </button>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row sm:justify-between gap-1 font-mono">
+              <span id="result-factor-text">—</span>
+              <span id="result-inverse-text">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rechterkolom: QSL Dimensie-analyse & USL Afleidingspad (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- QSL Dimensie-analyse Kaart -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono text-xs">QSL</span>
+                Dimensie-analyse
+              </h3>
+              <span id="dim-formula-badge" class="px-2.5 py-1 rounded-lg bg-slate-900 text-indigo-300 font-mono text-xs font-semibold">
+                —
+              </span>
+            </div>
+            <div id="qsl-analysis-content" class="space-y-3 text-xs"></div>
+          </div>
+
+          <!-- USL Afleidingsketen Kaart -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-xs">USL</span>
+                Afleidingsketens
+              </h3>
+              <span class="text-xs text-slate-400 font-mono">1 E = (a/b)·10ᶜ E_ref</span>
+            </div>
+            <div id="usl-chain-content" class="space-y-4 text-xs"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Overzichtstabel van alle compatibele eenheden -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Alle compatibele eenheden</h3>
+            <p class="text-xs text-slate-500">Klik op een rij om direct naar die doeleenheid om te rekenen.</p>
+          </div>
+          <span id="compatible-count-badge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">0 eenheden</span>
+        </div>
+        <div class="overflow-x-auto max-h-80">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-50 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 text-left font-semibold text-slate-600">Eenheid</th>
+                <th class="px-3 py-2 text-left font-semibold text-slate-600">Symbool</th>
+                <th class="px-3 py-2 text-left font-semibold text-slate-600">Grootheid</th>
+                <th class="px-3 py-2 text-left font-semibold text-slate-600">Stelsel</th>
+                <th class="px-3 py-2 text-left font-semibold text-slate-600">Exactheid</th>
+                <th class="px-3 py-2 text-right font-semibold text-slate-600">Omgerekende waarde</th>
+              </tr>
+            </thead>
+            <tbody id="compatible-units-tbody" class="divide-y divide-slate-100 bg-white">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: GROOTHEDEN BEHEREN                                             -->
+    <!-- ===================================================================== -->
+    <section id="view-grootheden" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Grootheden beheren (QSL)</h2>
+            <p class="text-xs text-slate-500">
+              Bewerk grootheden en hun dimensionale afhankelijkheden (<code class="mono bg-slate-100 px-1.5 py-0.5 rounded">{factor}*grootheid_id^exponent=doel_grootheid</code>). Wijzigingen worden automatisch lokaal bewaard.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="addNewQuantityRow()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+              + Nieuwe grootheid
+            </button>
+            <button onclick="downloadDatasetFile('grootheden')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+              Download grootheden
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="search-grootheden" type="text" oninput="renderQuantitiesEditor()" placeholder="Zoek op grootheid_id, naam, symbool of QSL..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
+          <select id="filter-grootheden-categorie" onchange="renderQuantitiesEditor()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:border-indigo-500 focus:outline-none">
+            <option value="">Alle categorieën</option>
+          </select>
+          <select id="filter-grootheden-relatie" onchange="renderQuantitiesEditor()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:border-indigo-500 focus:outline-none">
+            <option value="">Alle relatietypes &amp; statussen</option>
+            <option value="basis">Relatie: basis</option>
+            <option value="telgrootheid">Relatie: telgrootheid</option>
+            <option value="samenstelling">Relatie: samenstelling</option>
+            <option value="specialisatie">Relatie: specialisatie</option>
+            <option value="wet_en_classificatie">Relatie: wet_en_classificatie</option>
+            <option value="errors">Alleen QSL-validatiefouten</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-[600px]">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-100 sticky top-0 z-10">
+              <tr>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">Validatie &amp; Dimensie</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">grootheid_id</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">naam</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">symbool</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700 min-w-[240px]">QSL</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">relatie_type</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">categorie</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">status</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">beschrijving</th>
+                <th class="px-2.5 py-2.5 text-center font-semibold text-slate-700">Acties</th>
+              </tr>
+            </thead>
+            <tbody id="editor-grootheden-tbody" class="divide-y divide-slate-100 bg-white">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: EENHEDEN BEHEREN                                               -->
+    <!-- ===================================================================== -->
+    <section id="view-eenheden" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Eenheden beheren (USL)</h2>
+            <p class="text-xs text-slate-500">
+              Syntaxis: <code class="mono bg-slate-100 px-1.5 py-0.5 rounded">ref_eenheid[a=...,b=...,c=...,exact=false]</code>. Standaardwaarden (<code class="mono">a=1, b=1, c=0, exact=true</code>) blijven verborgen.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="addNewUnitRow()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+              + Nieuwe eenheid
+            </button>
+            <button onclick="downloadDatasetFile('eenheden')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+              Download eenheden
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="search-eenheden" type="text" oninput="renderUnitsEditor()" placeholder="Zoek op eenheid_id, naam, symbool of USL..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
+          <select id="filter-eenheden-stelsel" onchange="renderUnitsEditor()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:border-indigo-500 focus:outline-none">
+            <option value="">Alle referentiestelsels</option>
+          </select>
+          <select id="filter-eenheden-status" onchange="renderUnitsEditor()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:border-indigo-500 focus:outline-none">
+            <option value="">Alle statussen &amp; validaties</option>
+            <option value="actief">Status: actief</option>
+            <option value="historisch">Status: historisch</option>
+            <option value="errors">Alleen USL-validatiefouten</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-[600px]">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-100 sticky top-0 z-10">
+              <tr>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">Validatie</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">eenheid_id</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">naam</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">symbool</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">primaire_grootheid_id</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700 min-w-[230px]">USL</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">referentiestelsel</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">status</th>
+                <th class="px-2.5 py-2.5 text-left font-semibold text-slate-700">opmerking</th>
+                <th class="px-2.5 py-2.5 text-center font-semibold text-slate-700">Acties</th>
+              </tr>
+            </thead>
+            <tbody id="editor-eenheden-tbody" class="divide-y divide-slate-100 bg-white">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: SYNTAX & VALIDATIE                                             -->
+    <!-- ===================================================================== -->
+    <section id="view-validatie" class="hidden space-y-6">
+
+      <!-- Validatierapport -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Live Validatierapport</h2>
+            <p class="text-xs text-slate-500">Controleert alle geladen grootheden (QSL) en eenheden (USL) op cirkelverwijzingen, ontbrekende referenties, verboden operatoren en dimensieconflicten.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="downloadDatasetFile('grootheden')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium cursor-pointer">
+              Download grootheden
+            </button>
+            <button onclick="downloadDatasetFile('eenheden')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium cursor-pointer">
+              Download eenheden
+            </button>
+          </div>
+        </div>
+
+        <div id="validation-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs"></div>
+
+        <div id="validation-issues-list" class="space-y-2 text-xs"></div>
+      </div>
+
+      <!-- Syntax-referentie Kaarten -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono text-xs">QSL</span>
+            Quantity Semantic Link Syntaxis
+          </h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Definieert grootheden op basis van andere grootheden voor recursieve dimensie-analyse:
+          </p>
+          <ul class="space-y-2 text-xs text-slate-700">
+            <li class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <strong class="block text-slate-900 mb-0.5">Basisgrootheid &amp; telgrootheid</strong>
+              Lege QSL-waarde (<code class="mono text-indigo-700">""</code>). Vormt een onafhankelijke dimensie-as.
+            </li>
+            <li class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <strong class="block text-slate-900 mb-0.5">Specialisatie</strong>
+              Enkelvoudige verwijzing naar een oudergrootheid met identieke dimensie (bijv. <code class="mono text-indigo-700">hoogte → lengte</code>).
+            </li>
+            <li class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <strong class="block text-slate-900 mb-0.5">Samenstelling</strong>
+              Product van grootheden met gehele of breuk-exponenten (bijv. <code class="mono text-indigo-700">lengte*tijd^-1</code> of <code class="mono text-indigo-700">snelheid*valversnelling^-1/2*lengte^-1/2</code>).
+            </li>
+            <li class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <strong class="block text-slate-900 mb-0.5">Wet en classificatie</strong>
+              Dimensieloze voorfactor tussen accolades en doelklasse na <code class="mono">=</code> (bijv. <code class="mono text-indigo-700">{1/2}*massa*snelheid^2=energie</code>).
+            </li>
+          </ul>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-xs">USL</span>
+            Unit Semantic Link Syntaxis
+          </h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Binnen dezelfde grootheid zijn uitsluitend lineaire omzettingen toegestaan volgens <code class="mono bg-slate-100 px-1 rounded">1 E_nieuw = (a/b)·10ᶜ E_ref</code>:
+          </p>
+          <ul class="space-y-2 text-xs text-slate-700">
+            <li class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <strong class="block text-slate-900 mb-0.5">Stam-anker</strong>
+              Lege USL-waarde (<code class="mono text-emerald-700">""</code>). Referentiepunt waar andere eenheden van dezelfde grootheid lineair naartoe herleid worden.
+            </li>
+            <li class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <strong class="block text-slate-900 mb-0.5">Verborgen standaardwaarden</strong>
+              <code class="mono">a=1</code>, <code class="mono">b=1</code>, <code class="mono">c=0</code> en <code class="mono">exact=true</code> zijn standaard en worden weggelaten (bijv. <code class="mono text-emerald-700">meter[c=-3]</code> of <code class="mono text-emerald-700">inch[a=12]</code>).
+            </li>
+            <li class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <strong class="block text-slate-900 mb-0.5">Niet-exacte historische of empirische waarden</strong>
+              Enkel <code class="mono text-amber-700">exact=false</code> wordt expliciet vermeld (bijv. <code class="mono text-emerald-700">meter[a=2743,c=-4,exact=false]</code>).
+            </li>
+            <li class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <strong class="block text-slate-900 mb-0.5">Geen samengestelde operatoren</strong>
+              Operatoren zoals <code class="mono">*</code> en <code class="mono">^</code> horen niet in USL thuis; dimensies worden afgehandeld via QSL.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Unit &amp; Quantity Semantic Converter · Gegevensbron: <code class="mono">./data/</code></span>
+      <span class="mono">1 E_nieuw = (a/b)·10ᶜ E_ref · Default: a=1, b=1, c=0, exact=true</span>
+    </div>
+  </footer>
+
+<script>
+// ============================================================================
+// 1. GLOBALE STATE & FLEXIBELE KOLOMHERKENNING
+// ============================================================================
+
+let groothedenList = [];
+let eenhedenList = [];
+let groothedenMap = new Map();
+let eenhedenMap = new Map();
+
+let groothedenHeaders = [];
+let eenhedenHeaders = [];
+let groothedenColMap = {};
+let eenhedenColMap = {};
+
+const STORAGE_KEY_GROOTHEDEN = 'qsl_grootheden_data_v2';
+const STORAGE_KEY_EENHEDEN = 'usl_eenheden_data_v2';
+
+const CANONICAL_GROOTHEDEN = ['grootheid_id','naam','symbool','QSL','relatie_type','categorie','wiskundige_vorm','object_of_fenomeen','status','beschrijving'];
+const CANONICAL_EENHEDEN = ['eenheid_id','naam','symbool','primaire_grootheid_id','USL','referentiestelsel','status','geldig_periode','bron_id','opmerking'];
+
+const GROOTHEDEN_ALIASES = {
+  grootheid_id: ['grootheid_id', 'id', 'quantity_id', 'grootheid'],
+  naam: ['naam', 'name', 'label', 'titel'],
+  symbool: ['symbool', 'symbol', 'sym'],
+  QSL: ['QSL', 'qsl', 'SL_code', 'sl_code', 'expressie', 'definitie'],
+  relatie_type: ['relatie_type', 'relatietype', 'type', 'relation_type'],
+  categorie: ['categorie', 'category', 'groep'],
+  wiskundige_vorm: ['wiskundige_vorm', 'vorm', 'tensor_type'],
+  object_of_fenomeen: ['object_of_fenomeen', 'domein', 'fenomeen'],
+  status: ['status', 'state'],
+  beschrijving: ['beschrijving', 'description', 'toelichting']
+};
+
+const EENHEDEN_ALIASES = {
+  eenheid_id: ['eenheid_id', 'id', 'unit_id', 'eenheid'],
+  naam: ['naam', 'name', 'label', 'titel'],
+  symbool: ['symbool', 'symbol', 'sym'],
+  primaire_grootheid_id: ['primaire_grootheid_id', 'grootheid_id', 'grootheid', 'quantity_id', 'dimensie_id'],
+  USL: ['USL', 'usl', 'SL_code', 'sl_code', 'conversie', 'omzetting'],
+  referentiestelsel: ['referentiestelsel', 'stelsel', 'system', 'systeem'],
+  status: ['status', 'state'],
+  geldig_periode: ['geldig_periode', 'periode', 'period'],
+  bron_id: ['bron_id', 'bron', 'source'],
+  opmerking: ['opmerking', 'note', 'comment', 'beschrijving']
+};
+
+function detectDelimiter(text) {
+  const sampleLines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length > 0).slice(0, 5);
+  if (sampleLines.length === 0) return ';';
+
+  const candidates = [';', ',', '\t'];
+  let bestDelim = ';';
+  let bestScore = -1;
+
+  for (const d of candidates) {
+    const counts = sampleLines.map(line => line.split(d).length - 1);
+    const total = counts.reduce((a, b) => a + b, 0);
+    const consistent = counts.every(c => c === counts[0] && c > 0);
+    const score = total + (consistent ? 50 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      bestDelim = d;
+    }
+  }
+  return bestDelim;
+}
+
+function autoMapHeaders(headers, canonicalFields, aliasDict) {
+  const map = {};
+  const lowerHeaders = headers.map(h => h.trim().toLowerCase());
+  canonicalFields.forEach(field => {
+    const aliases = (aliasDict[field] || [field]).map(a => a.toLowerCase());
+    let matched = '';
+    for (const alias of aliases) {
+      const idx = lowerHeaders.indexOf(alias);
+      if (idx !== -1) {
+        matched = headers[idx];
+        break;
+      }
+    }
+    map[field] = matched;
+  });
+  return map;
+}
+
+function parseTabularData(rawText, type) {
+  const cleanText = (rawText || '').replace(/^\uFEFF/, '').trim();
+  if (!cleanText) return [];
+
+  const delimiter = detectDelimiter(cleanText);
+  const lines = cleanText.split(/\r?\n/).filter(l => l.trim().length > 0);
+  if (lines.length === 0) return [];
+
+  const headers = lines[0].split(delimiter).map(h => h.trim());
+  const canonicalFields = type === 'grootheden' ? CANONICAL_GROOTHEDEN : CANONICAL_EENHEDEN;
+  const aliasDict = type === 'grootheden' ? GROOTHEDEN_ALIASES : EENHEDEN_ALIASES;
+  const colMap = autoMapHeaders(headers, canonicalFields, aliasDict);
+
+  if (type === 'grootheden') {
+    groothedenHeaders = headers;
+    groothedenColMap = colMap;
+  } else {
+    eenhedenHeaders = headers;
+    eenhedenColMap = colMap;
+  }
+
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const parts = lines[i].split(delimiter);
+    const extraCols = {};
+    headers.forEach((h, idx) => {
+      extraCols[h] = (parts[idx] ?? '').trim();
+    });
+
+    const row = { _extra: extraCols };
+    canonicalFields.forEach(field => {
+      const mappedHeader = colMap[field];
+      if (mappedHeader && headers.includes(mappedHeader)) {
+        const idx = headers.indexOf(mappedHeader);
+        row[field] = (parts[idx] ?? '').trim();
+      } else {
+        row[field] = '';
+      }
+    });
+    rows.push(row);
+  }
+  return rows;
+}
+
+function serializeTabularData(rows, type, includeBom = true) {
+  const delim = ';';
+  const canonicalFields = type === 'grootheden' ? CANONICAL_GROOTHEDEN : CANONICAL_EENHEDEN;
+  const origHeaders = type === 'grootheden' ? groothedenHeaders : eenhedenHeaders;
+  const colMap = type === 'grootheden' ? groothedenColMap : eenhedenColMap;
+
+  // Bepaal uitvoer-kolomkoppen: behoud originele volgorde inclusief extra kolommen, en vervang SL_code door QSL/USL indien nodig
+  const extraOnlyHeaders = origHeaders.filter(h => !Object.values(colMap).includes(h));
+  const exportHeaders = [...canonicalFields, ...extraOnlyHeaders];
+
+  const sanitizeCell = (v) => (v ?? '').toString().replace(/[\r\n]+/g, ' ').replaceAll(delim, ' ');
+  const lines = [exportHeaders.join(delim)];
+
+  rows.forEach(r => {
+    const cells = exportHeaders.map(h => {
+      if (canonicalFields.includes(h)) return sanitizeCell(r[h] ?? '');
+      return sanitizeCell((r._extra && r._extra[h]) ?? '');
+    });
+    lines.push(cells.join(delim));
+  });
+
+  return (includeBom ? '\uFEFF' : '') + lines.join('\n');
+}
+
+function rebuildMaps() {
+  groothedenMap = new Map();
+  groothedenList.forEach(g => {
+    if (g.grootheid_id) groothedenMap.set(g.grootheid_id, g);
+  });
+
+  eenhedenMap = new Map();
+  eenhedenList.forEach(e => {
+    if (e.eenheid_id) eenhedenMap.set(e.eenheid_id, e);
+  });
+
+  document.getElementById('dataset-badge').textContent = `${groothedenList.length} grootheden · ${eenhedenList.length} eenheden`;
+  document.getElementById('tab-count-grootheden').textContent = groothedenList.length;
+  document.getElementById('tab-count-eenheden').textContent = eenhedenList.length;
+}
+
+function persistToLocalStorage() {
+  try {
+    if (groothedenList.length > 0) {
+      localStorage.setItem(STORAGE_KEY_GROOTHEDEN, serializeTabularData(groothedenList, 'grootheden', false));
+    }
+    if (eenhedenList.length > 0) {
+      localStorage.setItem(STORAGE_KEY_EENHEDEN, serializeTabularData(eenhedenList, 'eenheden', false));
+    }
+    document.getElementById('source-status-badge').textContent = 'Bron: lokaal bewerkt';
+  } catch (e) {
+    // Stil negeren indien opslag vol is
+  }
+}
+
+// ============================================================================
+// 2. AUTOMATISCH LADEN UIT ./data/ & FILE:// FALLBACK
+// ============================================================================
+
+async function reloadFromDataFolder(forceClearLocal = false) {
+  if (forceClearLocal) {
+    localStorage.removeItem(STORAGE_KEY_GROOTHEDEN);
+    localStorage.removeItem(STORAGE_KEY_EENHEDEN);
+  }
+
+  try {
+    const [resG, resE] = await Promise.all([
+      fetch('./data/grootheden.csv', { cache: 'no-store' }),
+      fetch('./data/eenheden.csv', { cache: 'no-store' })
+    ]);
+
+    if (!resG.ok || !resE.ok) {
+      throw new Error(`Bestanden niet gevonden in ./data/ (status ${resG.status} / ${resE.status})`);
+    }
+
+    const [txtG, txtE] = await Promise.all([resG.text(), resE.text()]);
+    groothedenList = parseTabularData(txtG, 'grootheden');
+    eenhedenList = parseTabularData(txtE, 'eenheden');
+
+    rebuildMaps();
+    document.getElementById('local-fallback-banner').classList.add('hidden');
+    document.getElementById('source-status-badge').textContent = 'Bron: ./data/';
+
+    renderQuantitiesEditor();
+    renderUnitsEditor();
+    renderValidationReport();
+    await parseUrlParamsAndApply();
+
+    if (forceClearLocal) {
+      showToast('Standaardgegevens uit ./data/ opnieuw ingeladen.', 'success');
+    }
+  } catch (err) {
+    // Fallback naar lokale wijzigingen in localStorage indien aanwezig
+    const savedG = localStorage.getItem(STORAGE_KEY_GROOTHEDEN);
+    const savedE = localStorage.getItem(STORAGE_KEY_EENHEDEN);
+
+    if (savedG && savedE) {
+      groothedenList = parseTabularData(savedG, 'grootheden');
+      eenhedenList = parseTabularData(savedE, 'eenheden');
+      rebuildMaps();
+      document.getElementById('local-fallback-banner').classList.add('hidden');
+      document.getElementById('source-status-badge').textContent = 'Bron: lokale opslag';
+      renderQuantitiesEditor();
+      renderUnitsEditor();
+      renderValidationReport();
+      await parseUrlParamsAndApply();
+      if (forceClearLocal) {
+        showToast('Kon ./data/ niet rechtstreeks uitlezen; lokale versie hersteld.', 'warning');
+      }
+    } else {
+      // Toon nette fallback-selectie zonder technische jargon
+      document.getElementById('local-fallback-banner').classList.remove('hidden');
+      document.getElementById('source-status-badge').textContent = 'Bron: wacht op selectie';
+      rebuildMaps();
+      renderQuantitiesEditor();
+      renderUnitsEditor();
+      renderValidationReport();
+      resetConverterDisplay();
+    }
+  }
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('fallback-dropzone')?.classList.add('border-indigo-500', 'bg-indigo-50/60');
+}
+
+function handleDragLeave(e) {
+  e.preventDefault();
+  document.getElementById('fallback-dropzone')?.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+}
+
+function handleDropFiles(e) {
+  e.preventDefault();
+  handleDragLeave(e);
+  const files = [...(e.dataTransfer?.files || [])];
+  processSelectedFiles(files);
+}
+
+function handleManualFilesInput(e) {
+  const files = [...(e.target.files || [])];
+  processSelectedFiles(files);
+  e.target.value = '';
+}
+
+function processSelectedFiles(files) {
+  if (!files || files.length === 0) return;
+  let loadedCount = 0;
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const text = (ev.target.result || '').replace(/^\uFEFF/, '');
+      const lowerName = file.name.toLowerCase();
+      const firstLine = (text.split(/\r?\n/)[0] || '').toLowerCase();
+
+      if (lowerName.includes('eenheid') || lowerName.includes('unit') || firstLine.includes('eenheid_id') || firstLine.includes('primaire_grootheid_id')) {
+        eenhedenList = parseTabularData(text, 'eenheden');
+      } else {
+        groothedenList = parseTabularData(text, 'grootheden');
+      }
+
+      loadedCount++;
+      if (loadedCount === files.length) {
+        rebuildMaps();
+        persistToLocalStorage();
+        document.getElementById('source-status-badge').textContent = 'Bron: geselecteerde bestanden';
+        if (groothedenList.length > 0 && eenhedenList.length > 0) {
+          document.getElementById('local-fallback-banner').classList.add('hidden');
+        }
+        renderQuantitiesEditor();
+        renderUnitsEditor();
+        renderValidationReport();
+        parseUrlParamsAndApply();
+        showToast('Gegevensbestanden succesvol ingeladen!', 'success');
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+
+// ============================================================================
+// 3. QSL ENGINE (QUANTITY SEMANTIC LINK PARSER & DIMENSIE-ANALYSE)
+// ============================================================================
+
+function zeroDimVector() {
+  return {
+    massa: 0,
+    lengte: 0,
+    tijd: 0,
+    elektrische_stroom: 0,
+    thermodynamische_temperatuur: 0,
+    hoeveelheid_stof: 0,
+    lichtsterkte: 0
+  };
+}
+
+function parseFractionOrNumber(str) {
+  const s = (str || '').trim();
+  if (!s) return NaN;
+  if (s.includes('/')) {
+    const parts = s.split('/');
+    if (parts.length !== 2) return NaN;
+    const num = Number(parts[0].trim());
+    const den = Number(parts[1].trim());
+    if (isNaN(num) || isNaN(den) || den === 0) return NaN;
+    return num / den;
+  }
+  return Number(s);
+}
+
+function analyzeQuantity(grootheidId, visited = new Set()) {
+  if (!grootheidId) {
+    return { valid: false, error: 'Lege grootheid_id', dimVector: zeroDimVector(), rootQuantityId: '' };
+  }
+  if (visited.has(grootheidId)) {
+    return { valid: false, error: `Circulaire QSL-referentie bij '${grootheidId}'`, dimVector: zeroDimVector(), rootQuantityId: grootheidId };
+  }
+
+  const q = groothedenMap.get(grootheidId);
+  if (!q) {
+    return { valid: false, error: `Onbekende grootheid '${grootheidId}'`, dimVector: zeroDimVector(), rootQuantityId: grootheidId };
+  }
+
+  const nextVisited = new Set(visited);
+  nextVisited.add(grootheidId);
+
+  const qsl = (q.QSL || '').trim();
+  const relType = (q.relatie_type || '').trim();
+
+  if (relType === 'basis' || relType === 'telgrootheid' || qsl === '') {
+    const vec = zeroDimVector();
+    vec[grootheidId] = 1;
+    return {
+      valid: true,
+      dimVector: vec,
+      rootQuantityId: grootheidId,
+      scalarFactor: null,
+      targetClassId: null,
+      steps: [`${grootheidId} (${relType || 'grondgrootheid'})`]
+    };
+  }
+
+  if (relType === 'specialisatie') {
+    if (qsl.includes('*') || qsl.includes('^') || qsl.includes('=') || qsl.includes('{')) {
+      return { valid: false, error: `Specialisatie mag slechts één oudergrootheid bevatten ('${qsl}')`, dimVector: zeroDimVector(), rootQuantityId: grootheidId };
+    }
+    const parentRes = analyzeQuantity(qsl, nextVisited);
+    if (!parentRes.valid) return parentRes;
+    return {
+      valid: true,
+      dimVector: { ...parentRes.dimVector },
+      rootQuantityId: parentRes.rootQuantityId,
+      scalarFactor: parentRes.scalarFactor,
+      targetClassId: null,
+      steps: [`${grootheidId} → ${qsl} (specialisatie)`, ...parentRes.steps]
+    };
+  }
+
+  let exprPart = qsl;
+  let targetClassId = null;
+
+  if (qsl.includes('=')) {
+    const eqParts = qsl.split('=');
+    if (eqParts.length !== 2 || !eqParts[0].trim() || !eqParts[1].trim()) {
+      return { valid: false, error: `Ongeldige '=' classificatie in QSL: '${qsl}'`, dimVector: zeroDimVector(), rootQuantityId: grootheidId };
+    }
+    exprPart = eqParts[0].trim();
+    targetClassId = eqParts[1].trim();
+  }
+
+  const terms = exprPart.split('*').map(t => t.trim()).filter(Boolean);
+  if (terms.length === 0) {
+    return { valid: false, error: 'Lege QSL-expressie', dimVector: zeroDimVector(), rootQuantityId: grootheidId };
+  }
+
+  const combinedVec = {};
+  let scalarFactor = null;
+  const subSteps = [];
+
+  for (const term of terms) {
+    if (term.startsWith('{') && term.endsWith('}')) {
+      const inner = term.slice(1, -1).trim();
+      const val = parseFractionOrNumber(inner);
+      if (isNaN(val)) {
+        return { valid: false, error: `Ongeldige scalar '${term}' in QSL`, dimVector: combinedVec, rootQuantityId: grootheidId };
+      }
+      scalarFactor = inner;
+      continue;
+    }
+
+    const caretIdx = term.indexOf('^');
+    let refId = term;
+    let exp = 1;
+
+    if (caretIdx !== -1) {
+      refId = term.slice(0, caretIdx).trim();
+      const expStr = term.slice(caretIdx + 1).trim();
+      exp = parseFractionOrNumber(expStr);
+      if (!refId || isNaN(exp)) {
+        return { valid: false, error: `Ongeldige macht '${term}' in QSL`, dimVector: combinedVec, rootQuantityId: grootheidId };
+      }
+    }
+
+    const subRes = analyzeQuantity(refId, nextVisited);
+    if (!subRes.valid) {
+      return { valid: false, error: subRes.error, dimVector: combinedVec, rootQuantityId: grootheidId };
+    }
+
+    for (const [axis, power] of Object.entries(subRes.dimVector)) {
+      combinedVec[axis] = (combinedVec[axis] || 0) + power * exp;
+    }
+    subSteps.push(`${refId}${exp !== 1 ? '^' + exp : ''}`);
+  }
+
+  let resolvedRoot = targetClassId || grootheidId;
+  if (targetClassId) {
+    const targetRes = analyzeQuantity(targetClassId, nextVisited);
+    if (!targetRes.valid) {
+      return { valid: false, error: `Doelgrootheid '${targetClassId}' ongeldig: ${targetRes.error}`, dimVector: combinedVec, rootQuantityId: grootheidId };
+    }
+    if (!areDimVectorsEqual(combinedVec, targetRes.dimVector)) {
+      return {
+        valid: false,
+        error: `Dimensie-mismatch: '${exprPart}' (${formatDimVectorPlain(combinedVec)}) ≠ '${targetClassId}' (${formatDimVectorPlain(targetRes.dimVector)})`,
+        dimVector: combinedVec,
+        rootQuantityId: targetRes.rootQuantityId
+      };
+    }
+    resolvedRoot = targetRes.rootQuantityId;
+  }
+
+  return {
+    valid: true,
+    dimVector: combinedVec,
+    rootQuantityId: resolvedRoot,
+    scalarFactor,
+    targetClassId,
+    steps: [`${grootheidId} = ${qsl}`, ...subSteps]
+  };
+}
+
+function areDimVectorsEqual(v1, v2) {
+  const keys = new Set([...Object.keys(v1 || {}), ...Object.keys(v2 || {})]);
+  const eps = 1e-9;
+  for (const k of keys) {
+    if (Math.abs((v1[k] || 0) - (v2[k] || 0)) >= eps) return false;
+  }
+  return true;
+}
+
+function getDimSignature(vec) {
+  const keys = Object.keys(vec || {}).sort();
+  const parts = [];
+  for (const k of keys) {
+    const val = Math.round((vec[k] || 0) * 10000) / 10000;
+    if (Math.abs(val) > 1e-9) {
+      parts.push(`${k}:${val}`);
+    }
+  }
+  return parts.join('|') || 'DIMENSIONLESS';
+}
+
+const KNOWN_AXIS_SYMBOLS = {
+  massa: 'M',
+  lengte: 'L',
+  tijd: 'T',
+  elektrische_stroom: 'I',
+  thermodynamische_temperatuur: 'Θ',
+  hoeveelheid_stof: 'N',
+  lichtsterkte: 'J'
+};
+
+function axisLabel(axisKey) {
+  return KNOWN_AXIS_SYMBOLS[axisKey] || axisKey;
+}
+
+function formatDimVectorHtml(vec) {
+  const keys = Object.keys(vec || {}).sort();
+  const parts = [];
+  for (const k of keys) {
+    const exp = Math.round((vec[k] || 0) * 10000) / 10000;
+    if (Math.abs(exp) > 1e-9) {
+      const sym = axisLabel(k);
+      parts.push(exp === 1
+        ? `<span class="font-semibold">${escapeHtml(sym)}</span>`
+        : `<span class="font-semibold">${escapeHtml(sym)}</span><sup class="text-[10px]">${exp}</sup>`);
+    }
+  }
+  return parts.length > 0 ? parts.join('·') : '<span class="text-slate-400">1 (dimensieloos)</span>';
+}
+
+function formatDimVectorPlain(vec) {
+  const keys = Object.keys(vec || {}).sort();
+  const parts = [];
+  for (const k of keys) {
+    const exp = Math.round((vec[k] || 0) * 10000) / 10000;
+    if (Math.abs(exp) > 1e-9) {
+      const sym = axisLabel(k);
+      parts.push(exp === 1 ? sym : `${sym}^${exp}`);
+    }
+  }
+  return parts.length > 0 ? parts.join('·') : '1';
+}
+
+// ============================================================================
+// 4. USL ENGINE (UNIT SEMANTIC LINK PARSER & LINEAIRE SCHAALOMZETTING)
+// ============================================================================
+
+function parseSingleUsl(uslStr) {
+  const raw = (uslStr || '').trim();
+  if (!raw) {
+    return { valid: true, isAnchor: true, refUnitId: null, a: 1, b: 1, c: 0, exact: true, rawParams: '' };
+  }
+
+  if (raw.includes('*') || raw.includes('^')) {
+    return { valid: false, error: `Samengestelde operatoren (* of ^) zijn niet toegestaan in USL ('${raw}').` };
+  }
+
+  const bracketOpen = raw.indexOf('[');
+  if (bracketOpen === -1) {
+    if (raw.includes(']')) {
+      return { valid: false, error: `Onverwachte ']' in USL ('${raw}').` };
+    }
+    return { valid: true, isAnchor: false, refUnitId: raw, a: 1, b: 1, c: 0, exact: true, rawParams: '' };
+  }
+
+  if (!raw.endsWith(']')) {
+    return { valid: false, error: `USL moet eindigen op ']' ('${raw}').` };
+  }
+
+  const refUnitId = raw.slice(0, bracketOpen).trim();
+  if (!refUnitId) {
+    return { valid: false, error: `Ontbrekende referentie-eenheid vóór '[' in USL ('${raw}').` };
+  }
+
+  const paramContent = raw.slice(bracketOpen + 1, -1).trim();
+  if (!paramContent) {
+    return { valid: false, error: `Lege parameterlijst '[]' niet toegestaan.` };
+  }
+
+  let a = 1;
+  let b = 1;
+  let c = 0;
+  let exact = true;
+  const seenKeys = new Set();
+
+  const pairs = paramContent.split(',');
+  for (const pair of pairs) {
+    const eqIdx = pair.indexOf('=');
+    if (eqIdx === -1) {
+      return { valid: false, error: `Ongeldige parameter '${pair}' (verwacht key=value).` };
+    }
+    const key = pair.slice(0, eqIdx).trim();
+    const val = pair.slice(eqIdx + 1).trim();
+
+    if (seenKeys.has(key)) {
+      return { valid: false, error: `Dubbele parameter '${key}' in USL.` };
+    }
+    seenKeys.add(key);
+
+    if (key === 'a') {
+      if (!/^-?\d+$/.test(val) || Number(val) === 0) {
+        return { valid: false, error: `Parameter 'a' moet een geheel getal ≠ 0 zijn ('${val}').` };
+      }
+      a = Number(val);
+    } else if (key === 'b') {
+      if (!/^-?\d+$/.test(val) || Number(val) === 0) {
+        return { valid: false, error: `Parameter 'b' moet een geheel getal ≠ 0 zijn ('${val}').` };
+      }
+      b = Number(val);
+    } else if (key === 'c') {
+      if (!/^-?\d+$/.test(val)) {
+        return { valid: false, error: `Parameter 'c' moet een geheel getal zijn ('${val}').` };
+      }
+      c = Number(val);
+    } else if (key === 'exact') {
+      if (val === 'true') {
+        return { valid: false, error: `'exact=true' is de standaardwaarde en moet verborgen blijven in USL.` };
+      } else if (val === 'false') {
+        exact = false;
+      } else {
+        return { valid: false, error: `Ongeldige waarde voor 'exact': '${val}' (enkel 'false' toegestaan).` };
+      }
+    } else {
+      return { valid: false, error: `Onbekende USL-parameter '${key}'. Enkel a, b, c en exact zijn toegestaan.` };
+    }
+  }
+
+  return { valid: true, isAnchor: false, refUnitId, a, b, c, exact, rawParams: paramContent };
+}
+
+function resolveUnitChain(eenheidId, visited = new Set()) {
+  if (!eenheidId) {
+    return { valid: false, error: 'Lege eenheid_id' };
+  }
+  if (visited.has(eenheidId)) {
+    return { valid: false, error: `Circulaire USL-referentie bij '${eenheidId}'` };
+  }
+
+  const unit = eenhedenMap.get(eenheidId);
+  if (!unit) {
+    return { valid: false, error: `Onbekende eenheid '${eenheidId}'` };
+  }
+
+  const qAnalysis = analyzeQuantity(unit.primaire_grootheid_id);
+  if (!qAnalysis.valid) {
+    return { valid: false, error: `Ongeldige primaire_grootheid_id '${unit.primaire_grootheid_id}': ${qAnalysis.error}` };
+  }
+
+  const parsed = parseSingleUsl(unit.USL);
+  if (!parsed.valid) {
+    return { valid: false, error: parsed.error };
+  }
+
+  if (parsed.isAnchor) {
+    return {
+      valid: true,
+      anchorUnitId: unit.eenheid_id,
+      factorToAnchor: 1,
+      exact: true,
+      dimVector: qAnalysis.dimVector,
+      dimSignature: getDimSignature(qAnalysis.dimVector),
+      quantityId: unit.primaire_grootheid_id,
+      rootQuantityId: qAnalysis.rootQuantityId,
+      chain: [
+        {
+          eenheid_id: unit.eenheid_id,
+          naam: unit.naam || unit.eenheid_id,
+          symbool: unit.symbool || unit.eenheid_id,
+          usl: '',
+          stepFactor: 1,
+          exact: true,
+          isAnchor: true
+        }
+      ]
+    };
+  }
+
+  const nextVisited = new Set(visited);
+  nextVisited.add(eenheidId);
+
+  const parentChain = resolveUnitChain(parsed.refUnitId, nextVisited);
+  if (!parentChain.valid) {
+    return { valid: false, error: `Referentie '${parsed.refUnitId}': ${parentChain.error}` };
+  }
+
+  if (parentChain.dimSignature !== getDimSignature(qAnalysis.dimVector)) {
+    return {
+      valid: false,
+      error: `Dimensie-conflict in USL: '${unit.eenheid_id}' (${unit.primaire_grootheid_id}) verwijst naar '${parsed.refUnitId}' (${parentChain.quantityId}) met een andere dimensie.`
+    };
+  }
+
+  const stepFactor = (parsed.a / parsed.b) * Math.pow(10, parsed.c);
+  const totalFactor = stepFactor * parentChain.factorToAnchor;
+  const totalExact = parsed.exact && parentChain.exact;
+
+  return {
+    valid: true,
+    anchorUnitId: parentChain.anchorUnitId,
+    factorToAnchor: totalFactor,
+    exact: totalExact,
+    dimVector: qAnalysis.dimVector,
+    dimSignature: parentChain.dimSignature,
+    quantityId: unit.primaire_grootheid_id,
+    rootQuantityId: qAnalysis.rootQuantityId,
+    chain: [
+      {
+        eenheid_id: unit.eenheid_id,
+        naam: unit.naam || unit.eenheid_id,
+        symbool: unit.symbool || unit.eenheid_id,
+        usl: unit.USL,
+        a: parsed.a,
+        b: parsed.b,
+        c: parsed.c,
+        stepFactor,
+        exact: parsed.exact,
+        isAnchor: false
+      },
+      ...parentChain.chain
+    ]
+  };
+}
+
+// ============================================================================
+// 5. CONVERSIE LOGICA & UI RENDERING
+// ============================================================================
+
+function formatSmartNumber(num) {
+  if (!isFinite(num)) return 'Ongeldig';
+  if (num === 0) return '0';
+  const abs = Math.abs(num);
+  if (abs >= 1e12 || (abs > 0 && abs < 1e-7)) {
+    return num.toExponential(8).replace(/\.?0+e/, 'e');
+  }
+  const rounded = Number(num.toPrecision(10));
+  return rounded.toLocaleString('nl-NL', { maximumFractionDigits: 10 });
+}
+
+function populateFiltersAndDropdowns(preserveSelection = true) {
+  const selGrootheid = document.getElementById('sel-grootheid');
+  const selStelsel = document.getElementById('sel-stelsel');
+  const selVan = document.getElementById('sel-van');
+  const selNaar = document.getElementById('sel-naar');
+
+  const prevGrootheid = preserveSelection ? selGrootheid.value : '';
+  const prevStelsel = preserveSelection ? selStelsel.value : '';
+  const prevVan = preserveSelection ? selVan.value : '';
+  const prevNaar = preserveSelection ? selNaar.value : '';
+
+  const usedQuantities = new Set(eenhedenList.map(e => e.primaire_grootheid_id));
+  const sortedQuantities = [...groothedenList]
+    .filter(g => usedQuantities.has(g.grootheid_id))
+    .sort((a, b) => (a.naam || a.grootheid_id).localeCompare(b.naam || b.grootheid_id, 'nl'));
+
+  selGrootheid.innerHTML = '<option value="">Alle grootheden</option>';
+  sortedQuantities.forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g.grootheid_id;
+    opt.textContent = `${g.naam || g.grootheid_id} (${g.grootheid_id})`;
+    selGrootheid.appendChild(opt);
+  });
+  if (prevGrootheid && [...selGrootheid.options].some(o => o.value === prevGrootheid)) {
+    selGrootheid.value = prevGrootheid;
+  }
+
+  const systems = [...new Set(eenhedenList.map(e => e.referentiestelsel).filter(Boolean))].sort();
+  selStelsel.innerHTML = '<option value="">Alle stelsels</option>';
+  const filterEditorStelsel = document.getElementById('filter-eenheden-stelsel');
+  const prevEditorStelsel = filterEditorStelsel.value;
+  filterEditorStelsel.innerHTML = '<option value="">Alle referentiestelsels</option>';
+
+  systems.forEach(s => {
+    const label = formatSystemLabel(s);
+    const opt1 = document.createElement('option');
+    opt1.value = s;
+    opt1.textContent = label;
+    selStelsel.appendChild(opt1);
+
+    const opt2 = document.createElement('option');
+    opt2.value = s;
+    opt2.textContent = label;
+    filterEditorStelsel.appendChild(opt2);
+  });
+  if (prevStelsel) selStelsel.value = prevStelsel;
+  if (prevEditorStelsel) filterEditorStelsel.value = prevEditorStelsel;
+
+  const categories = [...new Set(groothedenList.map(g => g.categorie).filter(Boolean))].sort();
+  const filterEditorCat = document.getElementById('filter-grootheden-categorie');
+  const prevEditorCat = filterEditorCat.value;
+  filterEditorCat.innerHTML = '<option value="">Alle categorieën</option>';
+  categories.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = c;
+    filterEditorCat.appendChild(opt);
+  });
+  if (prevEditorCat) filterEditorCat.value = prevEditorCat;
+
+  const selectedQ = selGrootheid.value;
+  const selectedSys = selStelsel.value;
+
+  const filteredFromUnits = eenhedenList.filter(e => {
+    if (selectedSys && e.referentiestelsel !== selectedSys) return false;
+    if (selectedQ) {
+      const chain = resolveUnitChain(e.eenheid_id);
+      const targetQAnalysis = analyzeQuantity(selectedQ);
+      if (!chain.valid || !targetQAnalysis.valid) return false;
+      if (document.getElementById('chk-strict-quantity').checked) {
+        return e.primaire_grootheid_id === selectedQ;
+      }
+      return chain.dimSignature === getDimSignature(targetQAnalysis.dimVector);
+    }
+    return true;
+  }).sort((a, b) => (a.naam || a.eenheid_id).localeCompare(b.naam || b.eenheid_id, 'nl'));
+
+  selVan.innerHTML = '';
+  filteredFromUnits.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.eenheid_id;
+    const sysText = e.referentiestelsel ? ` — ${formatSystemLabel(e.referentiestelsel)}` : '';
+    opt.textContent = `${e.naam || e.eenheid_id} [${e.symbool || e.eenheid_id}]${sysText}`;
+    selVan.appendChild(opt);
+  });
+
+  if (prevVan && [...selVan.options].some(o => o.value === prevVan)) {
+    selVan.value = prevVan;
+  } else if (selVan.options.length > 0) {
+    selVan.selectedIndex = 0;
+  }
+
+  updateToUnitsDropdown(prevNaar);
+}
+
+function updateToUnitsDropdown(preferredToUnitId = '') {
+  const selVan = document.getElementById('sel-van');
+  const selNaar = document.getElementById('sel-naar');
+  const fromId = selVan.value;
+  const strictMode = document.getElementById('chk-strict-quantity').checked;
+
+  const fromChain = resolveUnitChain(fromId);
+  selNaar.innerHTML = '';
+
+  if (!fromChain.valid) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = eenhedenList.length === 0 ? 'Geen eenheden geladen' : 'Geen geldige broneenheid';
+    selNaar.appendChild(opt);
+    return;
+  }
+
+  const compatibleUnits = eenhedenList.filter(e => {
+    const c = resolveUnitChain(e.eenheid_id);
+    if (!c.valid) return false;
+    if (strictMode) {
+      return e.primaire_grootheid_id === fromChain.quantityId;
+    }
+    return c.dimSignature === fromChain.dimSignature;
+  }).sort((a, b) => (a.naam || a.eenheid_id).localeCompare(b.naam || b.eenheid_id, 'nl'));
+
+  compatibleUnits.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.eenheid_id;
+    const sameQ = e.primaire_grootheid_id === fromChain.quantityId;
+    const qTag = sameQ ? '' : ` · (${e.primaire_grootheid_id})`;
+    const sysText = e.referentiestelsel ? ` — ${formatSystemLabel(e.referentiestelsel)}` : '';
+    opt.textContent = `${e.naam || e.eenheid_id} [${e.symbool || e.eenheid_id}]${sysText}${qTag}`;
+    selNaar.appendChild(opt);
+  });
+
+  if (preferredToUnitId && [...selNaar.options].some(o => o.value === preferredToUnitId)) {
+    selNaar.value = preferredToUnitId;
+  } else if (selNaar.options.length > 1) {
+    selNaar.selectedIndex = selNaar.options[0].value === fromId ? 1 : 0;
+  } else if (selNaar.options.length === 1) {
+    selNaar.selectedIndex = 0;
+  }
+}
+
+function onFilterChange() {
+  populateFiltersAndDropdowns(true);
+  runConversion();
+}
+
+function onFromUnitChange() {
+  const prevTo = document.getElementById('sel-naar').value;
+  updateToUnitsDropdown(prevTo);
+  runConversion();
+}
+
+function swapUnits() {
+  const selVan = document.getElementById('sel-van');
+  const selNaar = document.getElementById('sel-naar');
+  const vanVal = selVan.value;
+  const naarVal = selNaar.value;
+  if (!vanVal || !naarVal) return;
+
+  const naarUnit = eenhedenMap.get(naarVal);
+  const sysFilter = document.getElementById('sel-stelsel').value;
+  if (sysFilter && naarUnit && naarUnit.referentiestelsel !== sysFilter) {
+    document.getElementById('sel-stelsel').value = '';
+    populateFiltersAndDropdowns(false);
+  }
+
+  selVan.value = naarVal;
+  updateToUnitsDropdown(vanVal);
+  runConversion();
+}
+
+function resetConverterDisplay() {
+  document.getElementById('inp-unit-badge').textContent = '—';
+  document.getElementById('result-value').textContent = '—';
+  document.getElementById('result-unit-symbol').textContent = '';
+  document.getElementById('result-badges').innerHTML = '';
+  document.getElementById('result-factor-text').textContent = '—';
+  document.getElementById('result-inverse-text').textContent = '—';
+  document.getElementById('semantic-warning-box').classList.add('hidden');
+  document.getElementById('dim-formula-badge').textContent = '—';
+  document.getElementById('qsl-analysis-content').innerHTML = '<p class="text-slate-400">Wacht op gegevens uit ./data/ om dimensie-analyse te tonen.</p>';
+  document.getElementById('usl-chain-content').innerHTML = '<p class="text-slate-400">Wacht op gegevens uit ./data/ om afleidingsketens te tonen.</p>';
+  document.getElementById('compatible-count-badge').textContent = '0 eenheden';
+  document.getElementById('compatible-units-tbody').innerHTML = '';
+}
+
+function runConversion(updateBrowserUrl = true) {
+  if (eenhedenList.length === 0) {
+    resetConverterDisplay();
+    return;
+  }
+
+  const valInput = parseFloat(document.getElementById('inp-waarde').value);
+  const inputValue = isNaN(valInput) ? 0 : valInput;
+  const fromId = document.getElementById('sel-van').value;
+  const toId = document.getElementById('sel-naar').value;
+
+  const fromUnit = eenhedenMap.get(fromId);
+  const toUnit = eenhedenMap.get(toId);
+
+  document.getElementById('inp-unit-badge').textContent = fromUnit ? (fromUnit.symbool || fromUnit.eenheid_id) : '—';
+
+  const fromChain = resolveUnitChain(fromId);
+  const toChain = resolveUnitChain(toId);
+
+  const resultValEl = document.getElementById('result-value');
+  const resultSymEl = document.getElementById('result-unit-symbol');
+  const resultBadgesEl = document.getElementById('result-badges');
+  const factorTextEl = document.getElementById('result-factor-text');
+  const inverseTextEl = document.getElementById('result-inverse-text');
+  const warningBox = document.getElementById('semantic-warning-box');
+  const warningText = document.getElementById('semantic-warning-text');
+
+  if (!fromChain.valid || !toChain.valid) {
+    resultValEl.textContent = 'Fout in definitie';
+    resultSymEl.textContent = '';
+    resultBadgesEl.innerHTML = `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs">${escapeHtml(fromChain.error || toChain.error)}</span>`;
+    return;
+  }
+
+  if (fromChain.dimSignature !== toChain.dimSignature) {
+    resultValEl.textContent = 'Incompatibele dimensie';
+    resultSymEl.textContent = '';
+    return;
+  }
+
+  const conversionFactor = fromChain.factorToAnchor / toChain.factorToAnchor;
+  const convertedValue = inputValue * conversionFactor;
+  const isOverallExact = fromChain.exact && toChain.exact;
+
+  const fromSym = fromUnit.symbool || fromUnit.eenheid_id;
+  const toSym = toUnit.symbool || toUnit.eenheid_id;
+
+  resultValEl.textContent = formatSmartNumber(convertedValue);
+  resultSymEl.textContent = toSym;
+
+  const exactBadge = isOverallExact
+    ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-medium">Exact</span>`
+    : `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-medium">Benadering (exact=false)</span>`;
+
+  const sysBadge = `<span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-xs">${escapeHtml(formatSystemLabel(fromUnit.referentiestelsel))} → ${escapeHtml(formatSystemLabel(toUnit.referentiestelsel))}</span>`;
+  resultBadgesEl.innerHTML = exactBadge + sysBadge;
+
+  factorTextEl.textContent = `1 ${fromSym} = ${formatSmartNumber(conversionFactor)} ${toSym}`;
+  inverseTextEl.textContent = `1 ${toSym} = ${formatSmartNumber(1 / conversionFactor)} ${fromSym}`;
+
+  if (fromUnit.primaire_grootheid_id !== toUnit.primaire_grootheid_id) {
+    const qFrom = groothedenMap.get(fromUnit.primaire_grootheid_id);
+    const qTo = groothedenMap.get(toUnit.primaire_grootheid_id);
+    warningBox.classList.remove('hidden');
+    warningText.innerHTML = `Verschillende specialisaties met gelijke dimensie (<strong>${escapeHtml(formatDimVectorPlain(fromChain.dimVector))}</strong>): 
+      <code class="mono bg-amber-100 px-1 rounded">${escapeHtml(qFrom?.naam || fromUnit.primaire_grootheid_id)}</code> → 
+      <code class="mono bg-amber-100 px-1 rounded">${escapeHtml(qTo?.naam || toUnit.primaire_grootheid_id)}</code>.`;
+  } else {
+    warningBox.classList.add('hidden');
+  }
+
+  renderQslPanel(fromUnit, fromChain);
+  renderUslPanel(fromChain, toChain);
+  renderCompatibleUnitsTable(inputValue, fromChain);
+
+  if (updateBrowserUrl) {
+    syncUrlState(inputValue, fromId, toId);
+  }
+}
+
+function renderQslPanel(fromUnit, fromChain) {
+  const dimBadge = document.getElementById('dim-formula-badge');
+  const contentEl = document.getElementById('qsl-analysis-content');
+
+  dimBadge.innerHTML = formatDimVectorHtml(fromChain.dimVector);
+
+  const qFrom = groothedenMap.get(fromUnit.primaire_grootheid_id);
+  const qAnalysis = analyzeQuantity(fromUnit.primaire_grootheid_id);
+
+  let html = `
+    <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+      <div>
+        <span class="text-[11px] text-slate-400 block">Primaire grootheid</span>
+        <span class="font-semibold text-slate-800">${escapeHtml(qFrom?.naam || fromUnit.primaire_grootheid_id)}</span>
+        <span class="block mono text-[11px] text-indigo-600">${escapeHtml(fromUnit.primaire_grootheid_id)}</span>
+      </div>
+      <div>
+        <span class="text-[11px] text-slate-400 block">Relatietype &amp; Categorie</span>
+        <span class="font-semibold text-slate-800">${escapeHtml(qFrom?.relatie_type || '—')}</span>
+        <span class="block text-[11px] text-slate-500">${escapeHtml(qFrom?.categorie || '—')}</span>
+      </div>
+    </div>
+  `;
+
+  if (qFrom && qFrom.QSL) {
+    html += `
+      <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5">
+        <span class="text-[11px] font-semibold text-indigo-900 block mb-1">QSL Definitie:</span>
+        <code class="mono text-xs text-indigo-700 font-semibold">${escapeHtml(qFrom.QSL)}</code>
+      </div>
+    `;
+  }
+
+  if (qAnalysis.steps && qAnalysis.steps.length > 0) {
+    html += `
+      <div class="pt-2 border-t border-slate-100">
+        <span class="text-[11px] font-semibold text-slate-600 block mb-1">Dimensionale afleiding:</span>
+        <ul class="space-y-1 mono text-[11px] text-slate-600">
+          ${qAnalysis.steps.map(s => `<li class="flex items-start gap-1.5"><span class="text-indigo-400">↳</span><span>${escapeHtml(s)}</span></li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }
+
+  contentEl.innerHTML = html;
+}
+
+function renderUslPanel(fromChain, toChain) {
+  const container = document.getElementById('usl-chain-content');
+
+  const renderSingleChain = (label, chainObj, accentColor) => {
+    const stepsHtml = chainObj.chain.map((step, idx) => {
+      const isLast = idx === chainObj.chain.length - 1;
+      const badge = step.isAnchor
+        ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">Stam-anker</span>`
+        : (step.exact
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">exact</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">exact=false</span>`);
+
+      return `
+        <div class="flex items-start gap-2 ${!isLast ? 'pb-2 border-l-2 border-slate-200 ml-2 pl-3 relative' : 'ml-2 pl-3 relative'}">
+          <span class="w-2 h-2 rounded-full ${step.isAnchor ? 'bg-slate-800' : accentColor} absolute -left-[5px] top-1.5"></span>
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-semibold text-slate-800">${escapeHtml(step.naam)}</span>
+              <span class="mono text-[11px] text-slate-500">(${escapeHtml(step.eenheid_id)})</span>
+              ${badge}
+            </div>
+            ${!step.isAnchor ? `<div class="mono text-[11px] text-indigo-700 mt-0.5">USL: ${escapeHtml(step.usl)} <span class="text-slate-400">(× ${formatSmartNumber(step.stepFactor)})</span></div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${label}</span>
+          <span class="mono text-[11px] text-slate-600">Totaal: × ${formatSmartNumber(chainObj.factorToAnchor)} ${escapeHtml(chainObj.anchorUnitId)}</span>
+        </div>
+        <div class="pt-1">${stepsHtml}</div>
+      </div>
+    `;
+  };
+
+  container.innerHTML =
+    renderSingleChain('1. Van eenheid → Stam-anker', fromChain, 'bg-indigo-500') +
+    renderSingleChain('2. Naar eenheid → Stam-anker', toChain, 'bg-emerald-500');
+}
+
+function renderCompatibleUnitsTable(inputValue, fromChain) {
+  const tbody = document.getElementById('compatible-units-tbody');
+  const countBadge = document.getElementById('compatible-count-badge');
+  const strictMode = document.getElementById('chk-strict-quantity').checked;
+  const currentToId = document.getElementById('sel-naar').value;
+
+  const matches = eenhedenList
+    .map(e => ({ unit: e, chain: resolveUnitChain(e.eenheid_id) }))
+    .filter(item => {
+      if (!item.chain.valid) return false;
+      if (strictMode) return item.unit.primaire_grootheid_id === fromChain.quantityId;
+      return item.chain.dimSignature === fromChain.dimSignature;
+    })
+    .sort((a, b) => (a.unit.naam || a.unit.eenheid_id).localeCompare(b.unit.naam || b.unit.eenheid_id, 'nl'));
+
+  countBadge.textContent = `${matches.length} eenheden`;
+
+  tbody.innerHTML = matches.map(({ unit, chain }) => {
+    const val = inputValue * (fromChain.factorToAnchor / chain.factorToAnchor);
+    const isExact = fromChain.exact && chain.exact;
+    const isSelected = unit.eenheid_id === currentToId;
+    const sameQ = unit.primaire_grootheid_id === fromChain.quantityId;
+
+    return `
+      <tr onclick="selectTargetUnitFromTable('${escapeAttr(unit.eenheid_id)}')" class="cursor-pointer transition ${isSelected ? 'bg-indigo-50/90 font-medium' : 'hover:bg-slate-50'}">
+        <td class="px-3 py-2 text-slate-900">
+          ${escapeHtml(unit.naam || unit.eenheid_id)}
+          <span class="block mono text-[10px] text-slate-400">${escapeHtml(unit.eenheid_id)}</span>
+        </td>
+        <td class="px-3 py-2 mono text-slate-700">${escapeHtml(unit.symbool || unit.eenheid_id)}</td>
+        <td class="px-3 py-2">
+          <span class="px-2 py-0.5 rounded text-[11px] ${sameQ ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-800'}">
+            ${escapeHtml(unit.primaire_grootheid_id)}
+          </span>
+        </td>
+        <td class="px-3 py-2 text-slate-600">${escapeHtml(formatSystemLabel(unit.referentiestelsel))}</td>
+        <td class="px-3 py-2">
+          ${isExact
+            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-medium">Exact</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-medium">Benadering</span>'}
+        </td>
+        <td class="px-3 py-2 text-right mono font-semibold text-indigo-700">${formatSmartNumber(val)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function selectTargetUnitFromTable(unitId) {
+  const selNaar = document.getElementById('sel-naar');
+  if ([...selNaar.options].some(o => o.value === unitId)) {
+    selNaar.value = unitId;
+    runConversion();
+  }
+}
+
+// ============================================================================
+// 6. URL PARAMETERS (?waarde=...&van=...&naar=... & ALIASSEN)
+// ============================================================================
+
+function findUnitByIdOrSymbol(queryStr) {
+  if (!queryStr) return null;
+  const q = queryStr.trim();
+  if (eenhedenMap.has(q)) return eenhedenMap.get(q);
+  const lower = q.toLowerCase();
+  for (const e of eenhedenList) {
+    if (
+      (e.eenheid_id || '').toLowerCase() === lower ||
+      (e.symbool || '').toLowerCase() === lower ||
+      (e.naam || '').toLowerCase() === lower
+    ) {
+      return e;
+    }
+  }
+  return null;
+}
+
+function syncUrlState(waarde, vanId, naarId) {
+  const params = new URLSearchParams();
+  params.set('waarde', waarde);
+  if (vanId) params.set('van', vanId);
+  if (naarId) params.set('naar', naarId);
+
+  const queryString = '?' + params.toString();
+  document.getElementById('url-query-input').value = queryString;
+
+  try {
+    window.history.replaceState(null, '', queryString);
+  } catch (err) {
+    // Veilig negeren in beperkte omgevingen
+  }
+}
+
+async function parseUrlParamsAndApply(customSearchStr = null) {
+  const searchStr = customSearchStr !== null ? customSearchStr : window.location.search;
+  const hashStr = window.location.hash && window.location.hash.includes('?')
+    ? window.location.hash.slice(window.location.hash.indexOf('?'))
+    : '';
+
+  const params = new URLSearchParams(searchStr || hashStr);
+
+  // Ondersteun waarde/value/w, van/from, naar/to
+  const rawVal = params.get('waarde') ?? params.get('value') ?? params.get('w');
+  const rawVan = params.get('van') ?? params.get('from');
+  const rawNaar = params.get('naar') ?? params.get('to');
+
+  populateFiltersAndDropdowns(true);
+
+  if (rawVal !== null && !isNaN(parseFloat(rawVal))) {
+    document.getElementById('inp-waarde').value = parseFloat(rawVal);
+  }
+
+  if (rawVan && eenhedenList.length > 0) {
+    const foundVan = findUnitByIdOrSymbol(rawVan);
+    if (foundVan) {
+      const selVan = document.getElementById('sel-van');
+      if (![...selVan.options].some(o => o.value === foundVan.eenheid_id)) {
+        document.getElementById('sel-grootheid').value = '';
+        document.getElementById('sel-stelsel').value = '';
+        populateFiltersAndDropdowns(false);
+      }
+      selVan.value = foundVan.eenheid_id;
+      updateToUnitsDropdown();
+    } else {
+      showToast(`Broneenheid '${rawVan}' niet gevonden in de geladen gegevens.`, 'warning');
+    }
+  }
+
+  if (rawNaar && eenhedenList.length > 0) {
+    const foundNaar = findUnitByIdOrSymbol(rawNaar);
+    if (foundNaar) {
+      const selNaar = document.getElementById('sel-naar');
+      if (![...selNaar.options].some(o => o.value === foundNaar.eenheid_id)) {
+        document.getElementById('chk-strict-quantity').checked = false;
+        updateToUnitsDropdown(foundNaar.eenheid_id);
+      }
+      if ([...selNaar.options].some(o => o.value === foundNaar.eenheid_id)) {
+        selNaar.value = foundNaar.eenheid_id;
+      } else {
+        showToast(`Doeleenheid '${rawNaar}' is dimensionaal niet compatibel met de broneenheid.`, 'warning');
+      }
+    } else {
+      showToast(`Doeleenheid '${rawNaar}' niet gevonden in de geladen gegevens.`, 'warning');
+    }
+  }
+
+  runConversion(customSearchStr !== null || Boolean(rawVal || rawVan || rawNaar));
+}
+
+function applyManualUrlQuery() {
+  let q = document.getElementById('url-query-input').value.trim();
+  if (!q) return;
+  q = q.includes('?') ? q.slice(q.indexOf('?')) : '?' + q;
+  parseUrlParamsAndApply(q);
+  showToast('Conversieparameters uit URL toegepast.', 'success');
+}
+
+function copyShareUrl() {
+  const base = window.location.origin !== 'null' ? (window.location.origin + window.location.pathname) : 'index.html';
+  const query = document.getElementById('url-query-input').value;
+  copyTextFallback(base + query, 'Conversielink gekopieerd naar klembord!');
+}
+
+function copyResultValue() {
+  const val = document.getElementById('result-value').textContent;
+  const sym = document.getElementById('result-unit-symbol').textContent;
+  copyTextFallback(`${val} ${sym}`.trim(), 'Resultaat gekopieerd naar klembord!');
+}
+
+// ============================================================================
+// 7. LIVE EDITORS (GROOTHEDEN & EENHEDEN) + VALIDATIERAPPORT
+// ============================================================================
+
+function renderQuantitiesEditor() {
+  const tbody = document.getElementById('editor-grootheden-tbody');
+  const search = document.getElementById('search-grootheden').value.toLowerCase().trim();
+  const catFilter = document.getElementById('filter-grootheden-categorie').value;
+  const relFilter = document.getElementById('filter-grootheden-relatie').value;
+
+  const rowsHtml = [];
+
+  groothedenList.forEach((row, index) => {
+    const hasId = Boolean((row.grootheid_id || '').trim());
+    const analysis = analyzeQuantity(row.grootheid_id);
+    const isValid = hasId && analysis.valid;
+    const errMsg = !hasId ? 'Ontbrekende grootheid_id' : analysis.error;
+
+    if (catFilter && row.categorie !== catFilter) return;
+    if (relFilter === 'errors') {
+      if (isValid) return;
+    } else if (relFilter && row.relatie_type !== relFilter) {
+      return;
+    }
+    if (search) {
+      const hay = `${row.grootheid_id} ${row.naam} ${row.symbool} ${row.QSL} ${row.categorie}`.toLowerCase();
+      if (!hay.includes(search)) return;
+    }
+
+    const statusBadge = isValid
+      ? `<div class="flex items-center gap-1.5">
+           <span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-medium">✓</span>
+           <span class="mono text-[11px] text-slate-700">${formatDimVectorHtml(analysis.dimVector)}</span>
+         </div>`
+      : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-medium cursor-help" title="${escapeAttr(errMsg)}">⚠ Fout</span>`;
+
+    rowsHtml.push(`
+      <tr class="${isValid ? 'hover:bg-slate-50' : 'bg-rose-50/60'}">
+        <td class="px-2.5 py-2 whitespace-nowrap">
+          ${statusBadge}
+          ${!isValid ? `<div class="text-[10px] text-rose-700 max-w-[180px] truncate mt-0.5" title="${escapeAttr(errMsg)}">${escapeHtml(errMsg)}</div>` : ''}
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.grootheid_id)}" onchange="updateQuantityField(${index}, 'grootheid_id', this.value)" class="w-40 mono text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.naam)}" onchange="updateQuantityField(${index}, 'naam', this.value)" class="w-40 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.symbool)}" onchange="updateQuantityField(${index}, 'symbool', this.value)" class="w-20 mono text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.QSL)}" onchange="updateQuantityField(${index}, 'QSL', this.value)" placeholder="(leeg bij basis)" class="w-full min-w-[240px] mono text-xs rounded border ${isValid ? 'border-slate-200' : 'border-rose-400 bg-rose-50'} px-2 py-1 text-indigo-800 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.relatie_type)}" onchange="updateQuantityField(${index}, 'relatie_type', this.value)" class="w-32 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.categorie)}" onchange="updateQuantityField(${index}, 'categorie', this.value)" class="w-28 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.status)}" onchange="updateQuantityField(${index}, 'status', this.value)" class="w-24 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.beschrijving)}" onchange="updateQuantityField(${index}, 'beschrijving', this.value)" class="w-44 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5 text-center whitespace-nowrap">
+          <button onclick="duplicateQuantityRow(${index})" title="Dupliceer rij" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
+            ⧉
+          </button>
+          <button onclick="deleteQuantityRow(${index})" title="Verwijder rij" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+            ✕
+          </button>
+        </td>
+      </tr>
+    `);
+  });
+
+  tbody.innerHTML = rowsHtml.join('') || `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Geen grootheden gevonden.</td></tr>`;
+}
+
+function updateQuantityField(index, field, value) {
+  groothedenList[index][field] = value.trim();
+  rebuildMaps();
+  persistToLocalStorage();
+  renderQuantitiesEditor();
+  renderUnitsEditor();
+  renderValidationReport();
+  populateFiltersAndDropdowns(true);
+  runConversion(false);
+}
+
+function addNewQuantityRow() {
+  const newId = `grootheid_${groothedenList.length + 1}`;
+  groothedenList.unshift({
+    grootheid_id: newId,
+    naam: 'Nieuwe grootheid',
+    symbool: 'Q',
+    QSL: '',
+    relatie_type: 'basis',
+    categorie: 'basis',
+    wiskundige_vorm: 'scalar',
+    object_of_fenomeen: '',
+    status: 'actief',
+    beschrijving: '',
+    _extra: {}
+  });
+  rebuildMaps();
+  persistToLocalStorage();
+  renderQuantitiesEditor();
+  renderValidationReport();
+  populateFiltersAndDropdowns(true);
+  showToast(`Grootheid '${newId}' toegevoegd.`, 'success');
+}
+
+function duplicateQuantityRow(index) {
+  const orig = groothedenList[index];
+  const copy = {
+    ...orig,
+    grootheid_id: `${orig.grootheid_id}_kopie`,
+    naam: `${orig.naam} (kopie)`,
+    _extra: { ...(orig._extra || {}) }
+  };
+  groothedenList.splice(index + 1, 0, copy);
+  rebuildMaps();
+  persistToLocalStorage();
+  renderQuantitiesEditor();
+  renderValidationReport();
+  populateFiltersAndDropdowns(true);
+  showToast(`Grootheid gedupliceerd als '${copy.grootheid_id}'.`, 'info');
+}
+
+function deleteQuantityRow(index) {
+  const removed = groothedenList.splice(index, 1)[0];
+  rebuildMaps();
+  persistToLocalStorage();
+  renderQuantitiesEditor();
+  renderUnitsEditor();
+  renderValidationReport();
+  populateFiltersAndDropdowns(true);
+  runConversion(false);
+  showToast(`Grootheid '${removed.grootheid_id}' verwijderd.`, 'info');
+}
+
+function renderUnitsEditor() {
+  const tbody = document.getElementById('editor-eenheden-tbody');
+  const search = document.getElementById('search-eenheden').value.toLowerCase().trim();
+  const sysFilter = document.getElementById('filter-eenheden-stelsel').value;
+  const statusFilter = document.getElementById('filter-eenheden-status').value;
+
+  const rowsHtml = [];
+
+  eenhedenList.forEach((row, index) => {
+    const chain = resolveUnitChain(row.eenheid_id);
+    const hasId = Boolean((row.eenheid_id || '').trim());
+    const isValid = hasId && chain.valid;
+    const errMsg = !hasId ? 'Ontbrekende eenheid_id' : chain.error;
+
+    if (sysFilter && row.referentiestelsel !== sysFilter) return;
+    if (statusFilter === 'errors') {
+      if (isValid) return;
+    } else if (statusFilter && row.status !== statusFilter) {
+      return;
+    }
+    if (search) {
+      const hay = `${row.eenheid_id} ${row.naam} ${row.symbool} ${row.primaire_grootheid_id} ${row.USL}`.toLowerCase();
+      if (!hay.includes(search)) return;
+    }
+
+    const statusBadge = isValid
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-medium">✓ OK</span>`
+      : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-medium cursor-help" title="${escapeAttr(errMsg)}">⚠ Fout</span>`;
+
+    rowsHtml.push(`
+      <tr class="${isValid ? 'hover:bg-slate-50' : 'bg-rose-50/60'}">
+        <td class="px-2.5 py-2 whitespace-nowrap">
+          ${statusBadge}
+          ${!isValid ? `<div class="text-[10px] text-rose-700 max-w-[180px] truncate mt-0.5" title="${escapeAttr(errMsg)}">${escapeHtml(errMsg)}</div>` : ''}
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.eenheid_id)}" onchange="updateUnitField(${index}, 'eenheid_id', this.value)" class="w-36 mono text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.naam)}" onchange="updateUnitField(${index}, 'naam', this.value)" class="w-40 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.symbool)}" onchange="updateUnitField(${index}, 'symbool', this.value)" class="w-20 mono text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.primaire_grootheid_id)}" onchange="updateUnitField(${index}, 'primaire_grootheid_id', this.value)" class="w-36 mono text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.USL)}" onchange="updateUnitField(${index}, 'USL', this.value)" placeholder="(leeg = stam-anker)" class="w-full min-w-[220px] mono text-xs rounded border ${isValid ? 'border-slate-200' : 'border-rose-400 bg-rose-50'} px-2 py-1 text-indigo-800 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.referentiestelsel)}" onchange="updateUnitField(${index}, 'referentiestelsel', this.value)" class="w-36 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.status)}" onchange="updateUnitField(${index}, 'status', this.value)" class="w-24 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5">
+          <input type="text" value="${escapeAttr(row.opmerking)}" onchange="updateUnitField(${index}, 'opmerking', this.value)" class="w-40 text-xs rounded border border-slate-200 px-2 py-1 focus:border-indigo-500 focus:outline-none" />
+        </td>
+        <td class="px-2 py-1.5 text-center whitespace-nowrap">
+          <button onclick="duplicateUnitRow(${index})" title="Dupliceer rij" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
+            ⧉
+          </button>
+          <button onclick="deleteUnitRow(${index})" title="Verwijder rij" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+            ✕
+          </button>
+        </td>
+      </tr>
+    `);
+  });
+
+  tbody.innerHTML = rowsHtml.join('') || `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Geen eenheden gevonden.</td></tr>`;
+}
+
+function updateUnitField(index, field, value) {
+  eenhedenList[index][field] = value.trim();
+  rebuildMaps();
+  persistToLocalStorage();
+  renderUnitsEditor();
+  renderValidationReport();
+  populateFiltersAndDropdowns(true);
+  runConversion(false);
+}
+
+function addNewUnitRow() {
+  const newId = `eenheid_${eenhedenList.length + 1}`;
+  const defaultQ = groothedenList[0]?.grootheid_id || 'lengte';
+  eenhedenList.unshift({
+    eenheid_id: newId,
+    naam: 'Nieuwe eenheid',
+    symbool: 'u',
+    primaire_grootheid_id: defaultQ,
+    USL: '',
+    referentiestelsel: 'si',
+    status: 'actief',
+    geldig_periode: '',
+    bron_id: '',
+    opmerking: '',
+    _extra: {}
+  });
+  rebuildMaps();
+  persistToLocalStorage();
+  renderUnitsEditor();
+  renderValidationReport();
+  populateFiltersAndDropdowns(true);
+  showToast(`Eenheid '${newId}' toegevoegd.`, 'success');
+}
+
+function duplicateUnitRow(index) {
+  const orig = eenhedenList[index];
+  const copy = {
+    ...orig,
+    eenheid_id: `${orig.eenheid_id}_kopie`,
+    naam: `${orig.naam} (kopie)`,
+    _extra: { ...(orig._extra || {}) }
+  };
+  eenhedenList.splice(index + 1, 0, copy);
+  rebuildMaps();
+  persistToLocalStorage();
+  renderUnitsEditor();
+  renderValidationReport();
+  populateFiltersAndDropdowns(true);
+  showToast(`Eenheid gedupliceerd als '${copy.eenheid_id}'.`, 'info');
+}
+
+function deleteUnitRow(index) {
+  const removed = eenhedenList.splice(index, 1)[0];
+  rebuildMaps();
+  persistToLocalStorage();
+  renderUnitsEditor();
+  renderValidationReport();
+  populateFiltersAndDropdowns(true);
+  runConversion(false);
+  showToast(`Eenheid '${removed.eenheid_id}' verwijderd.`, 'info');
+}
+
+function renderValidationReport() {
+  const issues = [];
+
+  groothedenList.forEach(g => {
+    if (!g.grootheid_id) {
+      issues.push({ type: 'Grootheid', id: '(leeg)', message: 'Ontbrekende grootheid_id' });
+      return;
+    }
+    const res = analyzeQuantity(g.grootheid_id);
+    if (!res.valid) {
+      issues.push({ type: 'Grootheid (QSL)', id: g.grootheid_id, message: res.error });
+    }
+  });
+
+  eenhedenList.forEach(e => {
+    if (!e.eenheid_id) {
+      issues.push({ type: 'Eenheid', id: '(leeg)', message: 'Ontbrekende eenheid_id' });
+      return;
+    }
+    const res = resolveUnitChain(e.eenheid_id);
+    if (!res.valid) {
+      issues.push({ type: 'Eenheid (USL)', id: e.eenheid_id, message: res.error });
+    }
+  });
+
+  document.getElementById('tab-count-errors').textContent = issues.length;
+
+  const summaryEl = document.getElementById('validation-summary-cards');
+  summaryEl.innerHTML = `
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+      <span class="text-slate-500 block">Gecontroleerde grootheden</span>
+      <span class="text-xl font-bold font-mono text-slate-900">${groothedenList.length}</span>
+    </div>
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+      <span class="text-slate-500 block">Gecontroleerde eenheden</span>
+      <span class="text-xl font-bold font-mono text-slate-900">${eenhedenList.length}</span>
+    </div>
+    <div class="p-4 rounded-xl ${issues.length === 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'} border">
+      <span class="block opacity-80">Validatiestatus</span>
+      <span class="text-xl font-bold font-mono">${issues.length === 0 ? '0 fouten (100% geldig)' : `${issues.length} aandachtspunt(en)`}</span>
+    </div>
+  `;
+
+  const listEl = document.getElementById('validation-issues-list');
+  if (issues.length === 0) {
+    listEl.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-900 font-medium">Alle definities in grootheden en eenheden voldoen aan de QSL- en USL-regels.</div>`;
+  } else {
+    listEl.innerHTML = issues.map(iss => `
+      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-rose-200/80 text-rose-950 font-semibold text-[11px] mr-2">${escapeHtml(iss.type)}</span>
+          <code class="mono font-bold">${escapeHtml(iss.id)}</code>
+        </div>
+        <span class="text-rose-800">${escapeHtml(iss.message)}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function downloadDatasetFile(type) {
+  const content = type === 'eenheden'
+    ? serializeTabularData(eenhedenList, 'eenheden', true)
+    : serializeTabularData(groothedenList, 'grootheden', true);
+
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${type}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`Bestand '${type}.csv' gedownload (plaats in ./data/ om permanent te maken).`, 'success');
+}
+
+// ============================================================================
+// 8. TABS, HELPERS & INITIALISATIE
+// ============================================================================
+
+function switchTab(tabName) {
+  ['omrekenen', 'grootheden', 'eenheden', 'validatie'].forEach(name => {
+    const view = document.getElementById(`view-${name}`);
+    const btn = document.getElementById(`tab-btn-${name}`);
+    if (name === tabName) {
+      view.classList.remove('hidden');
+      btn.classList.add('border-indigo-400', 'text-white', 'bg-slate-800/70');
+      btn.classList.remove('border-transparent', 'text-slate-400');
+    } else {
+      view.classList.add('hidden');
+      btn.classList.remove('border-indigo-400', 'text-white', 'bg-slate-800/70');
+      btn.classList.add('border-transparent', 'text-slate-400');
+    }
+  });
+}
+
+function formatSystemLabel(sys) {
+  const map = {
+    'si': 'SI',
+    'si_toegelaten': 'SI (toegelaten)',
+    'imperial': 'Imperial',
+    'us_customary': 'US Customary',
+    'brugse_vrije_16e_eeuw': 'Brugse Vrije (16e eeuw)'
+  };
+  return map[sys] || sys || 'Standaard';
+}
+
+function escapeHtml(str) {
+  return (str ?? '').toString()
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function escapeAttr(str) {
+  return (str ?? '').toString()
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function copyTextFallback(text, successMessage) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast(successMessage, 'success');
+  } catch (e) {
+    showToast('Kopiëren mislukt.', 'error');
+  }
+  document.body.removeChild(ta);
+}
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const colors = {
+    success: 'bg-emerald-900 border-emerald-700 text-emerald-100',
+    warning: 'bg-amber-900 border-amber-700 text-amber-100',
+    error: 'bg-rose-900 border-rose-700 text-rose-100',
+    info: 'bg-slate-900 border-slate-700 text-slate-100'
+  };
+  const el = document.createElement('div');
+  el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 300);
+  }, 3200);
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  const basePreview = window.location.origin !== 'null'
+    ? (window.location.origin + window.location.pathname)
+    : 'index.html';
+  document.getElementById('url-base-preview').textContent = basePreview;
+
+  // Laad lokale wijzigingen indien aanwezig, anders haal automatisch op uit ./data/
+  const savedG = localStorage.getItem(STORAGE_KEY_GROOTHEDEN);
+  const savedE = localStorage.getItem(STORAGE_KEY_EENHEDEN);
+
+  if (savedG && savedE) {
+    groothedenList = parseTabularData(savedG, 'grootheden');
+    eenhedenList = parseTabularData(savedE, 'eenheden');
+    rebuildMaps();
+    document.getElementById('source-status-badge').textContent = 'Bron: lokaal bewerkt';
+    renderQuantitiesEditor();
+    renderUnitsEditor();
+    renderValidationReport();
+    await parseUrlParamsAndApply();
+  } else {
+    await reloadFromDataFolder(false);
+  }
+});
+</script>
+</body>
+</html>

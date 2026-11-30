@@ -1,0 +1,198 @@
+﻿grootheid_id;naam;symbool;QSL;relatie_type;categorie;wiskundige_vorm;object_of_fenomeen;status;beschrijving
+elektrische_stroom;elektrische stroom;I;;basis;basis;scalar;elektrische stroom;actief;
+hoeveelheid_stof;hoeveelheid stof;n;;basis;basis;scalar;hoeveelheid stof;actief;
+lengte;lengte;l;;basis;basis;scalar;lengte;actief;
+lichtsterkte;lichtsterkte;Iv;;basis;basis;scalar;lichtsterkte;actief;
+massa;massa;m;;basis;basis;scalar;massa;actief;
+thermodynamische_temperatuur;thermodynamische temperatuur;T;;basis;basis;scalar;thermodynamische temperatuur;actief;
+tijd;tijd;t;;basis;basis;scalar;tijd;actief;
+aantal_entiteiten;aantal entiteiten;N;;telgrootheid;tellen;niet-negatieve_gehele_scalar;discrete entiteiten;actief;Dimensie één met telbetekenis.
+aantal_atomen;aantal atomen;;aantal_entiteiten;specialisatie;chemie;niet-negatieve_gehele_scalar;aantal atomen;actief;Erft semantiek en eenheidsstructuren via SL_code.
+aantal_moleculen;aantal moleculen;;aantal_entiteiten;specialisatie;chemie;niet-negatieve_gehele_scalar;aantal moleculen;actief;Erft semantiek en eenheidsstructuren via SL_code.
+getalconcentratie;getalconcentratie;C_N;aantal_entiteiten*volume^-1;samenstelling;chemie;scalar;;actief;
+molaire_massa;molaire massa;M;massa*hoeveelheid_stof^-1;samenstelling;chemie;scalar;;actief;
+molaliteit;molaliteit;b;hoeveelheid_stof*massa^-1;samenstelling;chemie;scalar;;actief;
+stofconcentratie;stofconcentratie;c;hoeveelheid_stof*volume^-1;samenstelling;chemie;scalar;;actief;
+avogadro_constante;constante van Avogadro;N_A;hoeveelheid_stof^-1;samenstelling;constanten;scalar;chemie;actief;Grootheidstype van de Avogadroconstante.
+boltzmann_constante;constante van Boltzmann;k_B;energie*thermodynamische_temperatuur^-1;samenstelling;constanten;scalar;thermodynamica;actief;Grootheidstype van de Boltzmannconstante.
+gasconstante;molaire gasconstante;R;energie*hoeveelheid_stof^-1*thermodynamische_temperatuur^-1;samenstelling;constanten;scalar;ideaal gas;actief;Grootheidstype van de molaire gasconstante.
+gravitatieconstante;gravitatieconstante;G;lengte^3*massa^-1*tijd^-2;samenstelling;constanten;scalar;zwaartekracht;actief;Grootheidstype van de gravitatieconstante.
+planck_constante;constante van Planck;h;energie*tijd;samenstelling;constanten;scalar;kwantumfysica;actief;Grootheidstype van de Planckconstante.
+stefan_boltzmann_constante;constante van Stefan-Boltzmann;sigma;vermogen*oppervlakte^-1*thermodynamische_temperatuur^-4;samenstelling;constanten;scalar;zwarte straler;actief;Grootheidstype van de Stefan-Boltzmannconstante.
+wien_constante;verplaatsingsconstante van Wien;b;lengte*thermodynamische_temperatuur;samenstelling;constanten;scalar;zwarte straler;actief;Grootheidstype van de verplaatsingsconstante van Wien.
+aantal_deeltjes;aantal deeltjes;;aantal_entiteiten;specialisatie;deeltjesfysica;niet-negatieve_gehele_scalar;aantal deeltjes;actief;Erft semantiek en eenheidsstructuren via SL_code.
+deeltjesflux;deeltjesflux;phi;aantal_deeltjes*oppervlakte^-1*tijd^-1;samenstelling;deeltjesfysica;scalar;;actief;
+deeltjestroom;deeltjestroom;N_dot;aantal_deeltjes*tijd^-1;samenstelling;deeltjesfysica;scalar;;actief;
+froudegetal;getal van Froude;Fr;snelheid*valversnelling^-1/2*lengte^-1/2;samenstelling;dimensieloos;scalar;;actief;
+massafractie;massafractie;w;massa*massa^-1;samenstelling;dimensieloos;scalar;;actief;
+molfractie;molfractie;x;hoeveelheid_stof*hoeveelheid_stof^-1;samenstelling;dimensieloos;scalar;;actief;
+poissongetal;poissongetal;nu;rek*rek^-1;samenstelling;dimensieloos;scalar;;actief;
+rek;rek;epsilon;lengte*lengte^-1;samenstelling;dimensieloos;scalar;;actief;
+rendement;rendement;eta;energie*energie^-1;samenstelling;dimensieloos;scalar;;actief;
+reynoldsgetal;getal van Reynolds;Re;massadichtheid*snelheid*lengte*dynamische_viscositeit^-1;samenstelling;dimensieloos;scalar;;actief;
+volumefractie;volumefractie;phi;volume*volume^-1;samenstelling;dimensieloos;scalar;;actief;
+oppervlaktetraagheidsstraal;oppervlaktetraagheidsstraal;i;kwadratisch_oppervlaktemoment^1/2*oppervlakte^-1/2;samenstelling;doorsnede;scalar;doorsnede;actief;Geometrische traagheidsstraal.
+elektrische_capaciteit;elektrische capaciteit;C;elektrische_lading*elektrische_spanning^-1;samenstelling;elektriciteit;scalar;;actief;
+elektrische_geleiding;elektrische geleiding;G;elektrische_weerstand^-1;samenstelling;elektriciteit;scalar;;actief;
+elektrische_lading;elektrische lading;Q;elektrische_stroom*tijd;samenstelling;elektriciteit;scalar;;actief;
+elektrische_spanning;elektrische spanning;U;energie*elektrische_lading^-1;samenstelling;elektriciteit;scalar;;actief;
+elektrische_weerstand;elektrische weerstand;R;elektrische_spanning*elektrische_stroom^-1;samenstelling;elektriciteit;scalar;;actief;
+inductantie;inductantie;L;magnetische_flux*elektrische_stroom^-1;samenstelling;elektriciteit;scalar;;actief;
+magnetische_flux;magnetische flux;Phi;elektrische_spanning*tijd;samenstelling;elektriciteit;scalar;;actief;
+magnetische_fluxdichtheid;magnetische fluxdichtheid;B;magnetische_flux*oppervlakte^-1;samenstelling;elektriciteit;scalar;;actief;
+permeabiliteit_magnetisch;magnetische permeabiliteit;mu;inductantie*lengte^-1;samenstelling;elektriciteit;scalar;magnetisch veld;actief;Magnetische permeabiliteit.
+permittiviteit;permittiviteit;epsilon;elektrische_capaciteit*lengte^-1;samenstelling;elektriciteit;scalar;elektrisch veld;actief;Elektrische permittiviteit.
+arbeid;arbeid;W;kracht*lengte=energie;wet_en_classificatie;energie;scalar;;actief;arbeid
+energie;energie;E;kracht*lengte;samenstelling;energie;scalar;;actief;
+kinetische_energie;kinetische energie;E_k;{1/2}*massa*snelheid^2=energie;wet_en_classificatie;energie;scalar;;actief;kinetische energie
+potentiele_energie;potentiële energie;E_p;massa*valversnelling*hoogteverschil=energie;wet_en_classificatie;energie;scalar;;actief;potentiële energie
+vermogen;vermogen;P;energie*tijd^-1;samenstelling;energie;scalar;;actief;
+lichtstroom;lichtstroom;Phi_v;lichtsterkte*vaste_hoek;samenstelling;fotometrie;scalar;;actief;
+verlichtingssterkte;verlichtingssterkte;E_v;lichtstroom*oppervlakte^-1;samenstelling;fotometrie;scalar;;actief;
+afstand;afstand;;lengte;specialisatie;geometrie;scalar;afstand;actief;Erft semantiek en eenheidsstructuren via SL_code.
+booglengte;booglengte;;lengte;specialisatie;geometrie;scalar;booglengte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+breedte;breedte;;lengte;specialisatie;geometrie;scalar;breedte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+diameter;diameter;;lengte;specialisatie;geometrie;scalar;diameter;actief;Erft semantiek en eenheidsstructuren via SL_code.
+diepte;diepte;;lengte;specialisatie;geometrie;scalar;diepte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+dikte;dikte;;lengte;specialisatie;geometrie;scalar;dikte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+golflengte;golflengte;;lengte;specialisatie;geometrie;scalar;golflengte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+hoogte;hoogte;;lengte;specialisatie;geometrie;scalar;hoogte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+hoogteverschil;hoogteverschil;;lengte;specialisatie;geometrie;scalar;hoogteverschil;actief;Erft semantiek en eenheidsstructuren via SL_code.
+oppervlakte;oppervlakte;A;lengte^2;samenstelling;geometrie;scalar;;actief;
+straal;straal;;lengte;specialisatie;geometrie;scalar;straal;actief;Erft semantiek en eenheidsstructuren via SL_code.
+volume;volume;V;lengte^3;samenstelling;geometrie;scalar;;actief;
+waterdiepte;waterdiepte;;lengte;specialisatie;geometrie;scalar;waterdiepte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+frequentie;frequentie;f;tijd^-1;samenstelling;golven;scalar;;actief;
+periode;periode;T;frequentie^-1;samenstelling;golven;scalar;;actief;
+voortplantingssnelheid;voortplantingssnelheid;c_m;snelheid;specialisatie;golven;scalar;golf;actief;Specialisatie van snelheid.
+brekingshoek;brekingshoek;;vlakke_hoek;specialisatie;hoeken;scalar;brekingshoek;actief;Erft semantiek en eenheidsstructuren via SL_code.
+contacthoek;contacthoek;;vlakke_hoek;specialisatie;hoeken;scalar;contacthoek;actief;Erft semantiek en eenheidsstructuren via SL_code.
+fasehoek;fasehoek;;vlakke_hoek;specialisatie;hoeken;scalar;fasehoek;actief;Erft semantiek en eenheidsstructuren via SL_code.
+hellingshoek;hellingshoek;;vlakke_hoek;specialisatie;hoeken;scalar;hellingshoek;actief;Erft semantiek en eenheidsstructuren via SL_code.
+invalshoek;invalshoek;;vlakke_hoek;specialisatie;hoeken;scalar;invalshoek;actief;Erft semantiek en eenheidsstructuren via SL_code.
+rotatiehoek;rotatiehoek;;vlakke_hoek;specialisatie;hoeken;scalar;rotatiehoek;actief;Erft semantiek en eenheidsstructuren via SL_code.
+ruimtehoek;ruimtehoek;;vaste_hoek;specialisatie;hoeken;scalar;ruimtehoek;actief;Erft semantiek en eenheidsstructuren via SL_code.
+vaste_hoek;vaste hoek;Omega;oppervlakte*straal^-2;samenstelling;hoeken;scalar;;actief;
+vlakke_hoek;vlakke hoek;alpha;booglengte*straal^-1;samenstelling;hoeken;scalar;;actief;
+gasvolume;gasvolume;;volume;specialisatie;inhoud;scalar;gasvolume;actief;Erft semantiek en eenheidsstructuren via SL_code.
+haver_volume;havervolume;;volume;specialisatie;inhoud;scalar;havervolume;actief;Erft semantiek en eenheidsstructuren via SL_code.
+koren_volume;korenvolume;;volume;specialisatie;inhoud;scalar;korenvolume;actief;Erft semantiek en eenheidsstructuren via SL_code.
+melk_volume;melkvolume;;volume;specialisatie;inhoud;scalar;melkvolume;actief;Erft semantiek en eenheidsstructuren via SL_code.
+vloeistofvolume;vloeistofvolume;;volume;specialisatie;inhoud;scalar;vloeistofvolume;actief;Erft semantiek en eenheidsstructuren via SL_code.
+centripetale_versnelling;centripetale versnelling;a_c;versnelling;specialisatie;kinematica;polaire_vector;cirkelbeweging;actief;Specialisatie van versnelling.
+hoeksnelheid_basis;hoeksnelheid;omega;vlakke_hoek*tijd^-1;samenstelling;kinematica;axiale_vector;rotatie;actief;Hoekverandering per tijd.
+ruk;ruk;j;versnelling*tijd^-1;samenstelling;kinematica;scalar;;actief;
+snelheid;snelheid;v;lengte*tijd^-1;samenstelling;kinematica;scalar;;actief;
+tempo;tempo;tau;tijd*lengte^-1;samenstelling;kinematica;scalar;;actief;
+verplaatsing;verplaatsing;u;lengte;specialisatie;kinematica;polaire_vector;positieverschil;actief;Specialisatie van lengte.
+versnelling;versnelling;a;snelheid*tijd^-1;samenstelling;kinematica;scalar;;actief;
+boter_massa;botermassa;;massa;specialisatie;massa;scalar;botermassa;actief;Erft semantiek en eenheidsstructuren via SL_code.
+elasticiteitsmodulus;elasticiteitsmodulus;E;mechanische_spanning*rek^-1;samenstelling;materiaal;scalar;lineaire elasticiteit;actief;Spanning per rek.
+druk;druk;p;kracht*oppervlakte^-1;samenstelling;mechanica;scalar;;actief;
+gewichtskracht;gewichtskracht;F_g;kracht;specialisatie;mechanica;polaire_vector;zwaartekracht;actief;Specialisatie van kracht.
+impuls;impuls;J;kracht*tijd;samenstelling;mechanica;scalar;;actief;
+kracht;kracht;F;massa*versnelling;samenstelling;mechanica;scalar;;actief;
+krachtmoment;krachtmoment;M;kracht*lengte;samenstelling;mechanica;scalar;;actief;
+momentum;momentum;p;massa*snelheid;samenstelling;mechanica;scalar;;actief;
+valversnelling;valversnelling;;versnelling;specialisatie;mechanica;polaire_vector;valversnelling;actief;Erft semantiek en eenheidsstructuren via SL_code.
+aantal_alfa_deeltjes;aantal alfadeeltjes;;aantal_deeltjes;specialisatie;radioactiviteit;niet-negatieve_gehele_scalar;aantal alfadeeltjes;actief;Erft semantiek en eenheidsstructuren via SL_code.
+aantal_beta_deeltjes;aantal bètadeeltjes;;aantal_deeltjes;specialisatie;radioactiviteit;niet-negatieve_gehele_scalar;aantal bètadeeltjes;actief;Erft semantiek en eenheidsstructuren via SL_code.
+aantal_beta_instabiele_kernen;aantal bèta-instabiele kernen;N_beta;aantal_radioactieve_kernen;specialisatie;radioactiviteit;niet-negatieve_gehele_scalar;bèta-instabiele kernen;actief;Aantal kernen dat via bètaverval kan vervallen.
+aantal_beta_vervallen;aantal bètavervallen;;aantal_vervallen;specialisatie;radioactiviteit;niet-negatieve_gehele_scalar;aantal bètavervallen;actief;Erft semantiek en eenheidsstructuren via SL_code.
+aantal_radioactieve_kernen;aantal radioactieve kernen;N;aantal_entiteiten;specialisatie;radioactiviteit;niet-negatieve_gehele_scalar;radioactieve kernen;actief;Aantal radioactieve kernen.
+aantal_vervallen;aantal vervallen;;aantal_entiteiten;specialisatie;radioactiviteit;niet-negatieve_gehele_scalar;aantal vervallen;actief;Erft semantiek en eenheidsstructuren via SL_code.
+beta_vervalsnelheid;bètavervalsnelheid;R_beta;aantal_beta_vervallen*tijd^-1=vervalsnelheid;wet_en_classificatie;radioactiviteit;scalar;;actief;
+radioactiviteit;radioactiviteit;A;tijd^-1;samenstelling;radioactiviteit;scalar;;actief;
+vervalconstante;vervalconstante;lambda_d;tijd^-1;samenstelling;radioactiviteit;scalar;radioactief verval;actief;Waarschijnlijkheidstempo voor verval.
+vervalconstante_beta;bètavervalconstante;lambda_beta;vervalconstante;specialisatie;radioactiviteit;scalar;bètaverval;actief;Specialisatie van vervalconstante.
+vervalsnelheid;vervalsnelheid;R_d;aantal_vervallen*tijd^-1;samenstelling;radioactiviteit;scalar;;actief;
+absolute_druk;absolute druk;;druk;specialisatie;mechanica;scalar;absolute druk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+actief_vermogen;actief vermogen;;vermogen;specialisatie;energie;scalar;actief vermogen;actief;Erft semantiek en eenheidsstructuren via SL_code.
+afvoer;afvoer;;volumestroom;specialisatie;stroming;scalar;afvoer;actief;Erft semantiek en eenheidsstructuren via SL_code.
+botsingsfrequentie;botsingsfrequentie;;frequentie;specialisatie;golven;scalar;botsingsfrequentie;actief;Erft semantiek en eenheidsstructuren via SL_code.
+brandstofdebiet;brandstofdebiet;;volumestroom;specialisatie;stroming;scalar;brandstofdebiet;actief;Erft semantiek en eenheidsstructuren via SL_code.
+buigmoment;buigmoment;;krachtmoment;specialisatie;mechanica;scalar;buigmoment;actief;Erft semantiek en eenheidsstructuren via SL_code.
+bulk_dichtheid;bulk dichtheid;;massadichtheid;specialisatie;stroming;scalar;bulk dichtheid;actief;Erft semantiek en eenheidsstructuren via SL_code.
+chemische_energie;chemische energie;;energie;specialisatie;energie;scalar;chemische energie;actief;Erft semantiek en eenheidsstructuren via SL_code.
+constructiemassa;constructiemassa;;massa;specialisatie;basis;scalar;constructiemassa;actief;Erft semantiek en eenheidsstructuren via SL_code.
+contactdruk;contactdruk;;druk;specialisatie;mechanica;scalar;contactdruk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+debiet;debiet;;volumestroom;specialisatie;stroming;scalar;debiet;actief;Erft semantiek en eenheidsstructuren via SL_code.
+doorsnede_oppervlakte;doorsnede oppervlakte;;oppervlakte;specialisatie;geometrie;scalar;doorsnede oppervlakte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+drukspanning;drukspanning;;mechanische_spanning;specialisatie;sterkteleer;scalar;drukspanning;actief;Erft semantiek en eenheidsstructuren via SL_code.
+dynamische_druk;dynamische druk;;druk;specialisatie;mechanica;scalar;dynamische druk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+elastische_energie;elastische energie;;energie;specialisatie;energie;scalar;elastische energie;actief;Erft semantiek en eenheidsstructuren via SL_code.
+elektrische_energie;elektrische energie;;energie;specialisatie;energie;scalar;elektrische energie;actief;Erft semantiek en eenheidsstructuren via SL_code.
+fasesnelheid;fasesnelheid;;snelheid;specialisatie;kinematica;scalar;fasesnelheid;actief;Erft semantiek en eenheidsstructuren via SL_code.
+gasdichtheid;gasdichtheid;;massadichtheid;specialisatie;stroming;scalar;gasdichtheid;actief;Erft semantiek en eenheidsstructuren via SL_code.
+gemiddelde_snelheid;gemiddelde snelheid;;snelheid;specialisatie;kinematica;scalar;gemiddelde snelheid;actief;Erft semantiek en eenheidsstructuren via SL_code.
+groepssnelheid;groepssnelheid;;snelheid;specialisatie;kinematica;scalar;groepssnelheid;actief;Erft semantiek en eenheidsstructuren via SL_code.
+hoekfrequentie_basis;hoekfrequentie basis;;frequentie;specialisatie;golven;scalar;hoekfrequentie basis;actief;Erft semantiek en eenheidsstructuren via SL_code.
+hydrostatische_druk;hydrostatische druk;;druk;specialisatie;mechanica;scalar;hydrostatische druk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+luchtdebiet;luchtdebiet;;volumestroom;specialisatie;stroming;scalar;luchtdebiet;actief;Erft semantiek en eenheidsstructuren via SL_code.
+massadebiet;massadebiet;;massastroom;specialisatie;stroming;scalar;massadebiet;actief;Erft semantiek en eenheidsstructuren via SL_code.
+mechanische_energie;mechanische energie;;energie;specialisatie;energie;scalar;mechanische energie;actief;Erft semantiek en eenheidsstructuren via SL_code.
+monster_massa;monster massa;;massa;specialisatie;basis;scalar;monster massa;actief;Erft semantiek en eenheidsstructuren via SL_code.
+nat_oppervlak;nat oppervlak;;oppervlakte;specialisatie;geometrie;scalar;nat oppervlak;actief;Erft semantiek en eenheidsstructuren via SL_code.
+normaalkracht;normaalkracht;;kracht;specialisatie;mechanica;scalar;normaalkracht;actief;Erft semantiek en eenheidsstructuren via SL_code.
+normaalspanning;normaalspanning;;mechanische_spanning;specialisatie;sterkteleer;scalar;normaalspanning;actief;Erft semantiek en eenheidsstructuren via SL_code.
+onderdruk;onderdruk;;druk;specialisatie;mechanica;scalar;onderdruk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+opslagvolume;opslagvolume;;volume;specialisatie;geometrie;scalar;opslagvolume;actief;Erft semantiek en eenheidsstructuren via SL_code.
+opwaartse_kracht;opwaartse kracht;;kracht;specialisatie;mechanica;scalar;opwaartse kracht;actief;Erft semantiek en eenheidsstructuren via SL_code.
+overdruk;overdruk;;druk;specialisatie;mechanica;scalar;overdruk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+partiele_druk;partiele druk;;druk;specialisatie;mechanica;scalar;partiele druk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+periode_duur;periode duur;;tijd;specialisatie;basis;scalar;periode duur;actief;Erft semantiek en eenheidsstructuren via SL_code.
+porievolume;porievolume;;volume;specialisatie;geometrie;scalar;porievolume;actief;Erft semantiek en eenheidsstructuren via SL_code.
+projectie_oppervlakte;projectie oppervlakte;;oppervlakte;specialisatie;geometrie;scalar;projectie oppervlakte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+pulsfrequentie;pulsfrequentie;;frequentie;specialisatie;golven;scalar;pulsfrequentie;actief;Erft semantiek en eenheidsstructuren via SL_code.
+reactief_vermogen;reactief vermogen;;vermogen;specialisatie;energie;scalar;reactief vermogen;actief;Erft semantiek en eenheidsstructuren via SL_code.
+reactietijd;reactietijd;;tijd;specialisatie;basis;scalar;reactietijd;actief;Erft semantiek en eenheidsstructuren via SL_code.
+schijnbaar_vermogen;schijnbaar vermogen;;vermogen;specialisatie;energie;scalar;schijnbaar vermogen;actief;Erft semantiek en eenheidsstructuren via SL_code.
+schuifkracht;schuifkracht;;kracht;specialisatie;mechanica;scalar;schuifkracht;actief;Erft semantiek en eenheidsstructuren via SL_code.
+schuifspanning;schuifspanning;;mechanische_spanning;specialisatie;sterkteleer;scalar;schuifspanning;actief;Erft semantiek en eenheidsstructuren via SL_code.
+stofmassa;stofmassa;;massa;specialisatie;basis;scalar;stofmassa;actief;Erft semantiek en eenheidsstructuren via SL_code.
+stralingsenergie;stralingsenergie;;energie;specialisatie;energie;scalar;stralingsenergie;actief;Erft semantiek en eenheidsstructuren via SL_code.
+stroomsnelheid;stroomsnelheid;;snelheid;specialisatie;kinematica;scalar;stroomsnelheid;actief;Erft semantiek en eenheidsstructuren via SL_code.
+thermische_energie;thermische energie;;energie;specialisatie;energie;scalar;thermische energie;actief;Erft semantiek en eenheidsstructuren via SL_code.
+tijdsinterval;tijdsinterval;;tijd;specialisatie;basis;scalar;tijdsinterval;actief;Erft semantiek en eenheidsstructuren via SL_code.
+torsiemoment;torsiemoment;;krachtmoment;specialisatie;mechanica;scalar;torsiemoment;actief;Erft semantiek en eenheidsstructuren via SL_code.
+trekspanning;trekspanning;;mechanische_spanning;specialisatie;sterkteleer;scalar;trekspanning;actief;Erft semantiek en eenheidsstructuren via SL_code.
+verblijftijd;verblijftijd;;tijd;specialisatie;basis;scalar;verblijftijd;actief;Erft semantiek en eenheidsstructuren via SL_code.
+verplaatsingsvolume;verplaatsingsvolume;;volume;specialisatie;geometrie;scalar;verplaatsingsvolume;actief;Erft semantiek en eenheidsstructuren via SL_code.
+vloeistofdichtheid;vloeistofdichtheid;;massadichtheid;specialisatie;stroming;scalar;vloeistofdichtheid;actief;Erft semantiek en eenheidsstructuren via SL_code.
+warmtestroom;warmtestroom;;vermogen;specialisatie;energie;scalar;warmtestroom;actief;Erft semantiek en eenheidsstructuren via SL_code.
+warmtewisseloppervlakte;warmtewisseloppervlakte;;oppervlakte;specialisatie;geometrie;scalar;warmtewisseloppervlakte;actief;Erft semantiek en eenheidsstructuren via SL_code.
+waterdebiet;waterdebiet;;volumestroom;specialisatie;stroming;scalar;waterdebiet;actief;Erft semantiek en eenheidsstructuren via SL_code.
+waterdruk;waterdruk;;druk;specialisatie;mechanica;scalar;waterdruk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+weerstandskracht;weerstandskracht;;kracht;specialisatie;mechanica;scalar;weerstandskracht;actief;Erft semantiek en eenheidsstructuren via SL_code.
+winddruk;winddruk;;druk;specialisatie;mechanica;scalar;winddruk;actief;Erft semantiek en eenheidsstructuren via SL_code.
+wrijvingskracht;wrijvingskracht;;kracht;specialisatie;mechanica;scalar;wrijvingskracht;actief;Erft semantiek en eenheidsstructuren via SL_code.
+mechanische_spanning;mechanische spanning;sigma;kracht*oppervlakte^-1;samenstelling;sterkteleer;scalar;;actief;
+aantal_fotonen;aantal fotonen;;aantal_deeltjes;specialisatie;straling;niet-negatieve_gehele_scalar;aantal fotonen;actief;Erft semantiek en eenheidsstructuren via SL_code.
+fotonenflux;fotonenflux;phi_gamma;aantal_fotonen*oppervlakte^-1*tijd^-1=deeltjesflux;wet_en_classificatie;straling;scalar;;actief;
+geabsorbeerde_dosis;geabsorbeerde dosis;D;energie*massa^-1;samenstelling;straling;scalar;;actief;
+irradiantie;irradiantie;E_e;stralingsvermogen*oppervlakte^-1;samenstelling;straling;scalar;;actief;
+stralingsvermogen;stralingsvermogen;Phi_e;energie*tijd^-1;samenstelling;straling;scalar;;actief;
+dynamische_viscositeit;dynamische viscositeit;eta;druk*tijd;samenstelling;stroming;scalar;;actief;
+kinematische_viscositeit;kinematische viscositeit;nu;dynamische_viscositeit*massadichtheid^-1;samenstelling;stroming;scalar;;actief;
+massadichtheid;massadichtheid;rho;massa*volume^-1;samenstelling;stroming;scalar;;actief;
+massastroom;massastroom;m_dot;massa*tijd^-1;samenstelling;stroming;scalar;;actief;
+volumestroom;volumestroom;Q;volume*tijd^-1;samenstelling;stroming;scalar;;actief;
+compressibiliteit;compressibiliteit;beta;druk^-1;samenstelling;techniek;scalar;;actief;
+eerste_oppervlaktemoment;eerste oppervlaktemoment;Q;oppervlakte*lengte;samenstelling;techniek;scalar;;actief;
+elastisch_weerstandsmoment;elastisch weerstandsmoment;W_el;kwadratisch_oppervlaktemoment*lengte^-1;samenstelling;techniek;scalar;;actief;
+kwadratisch_oppervlaktemoment;kwadratisch oppervlaktemoment;I;oppervlakte*lengte^2;samenstelling;techniek;scalar;;actief;
+lineaire_massa;lineaire massa;rho_L;massa*lengte^-1;samenstelling;techniek;scalar;;actief;
+massatraagheidsmoment;massatraagheidsmoment;I_m;massa*lengte^2;samenstelling;techniek;scalar;;actief;
+oppervlaktemassa;oppervlaktemassa;rho_A;massa*oppervlakte^-1;samenstelling;techniek;scalar;;actief;
+oppervlaktespanning;oppervlaktespanning;gamma;kracht*lengte^-1;samenstelling;techniek;scalar;;actief;
+permeabiliteit;permeabiliteit;k;lengte^2;samenstelling;techniek;scalar;;actief;
+plastisch_weerstandsmoment;plastisch weerstandsmoment;W_pl;oppervlakte*lengte;samenstelling;techniek;scalar;;actief;
+polair_oppervlaktemoment;polair oppervlaktemoment;J_p;oppervlakte*lengte^2;samenstelling;techniek;scalar;;actief;
+torsieconstante;torsieconstante;I_t;lengte^4;samenstelling;techniek;scalar;;actief;
+veerconstante;veerconstante;k;kracht*lengte^-1;samenstelling;techniek;scalar;;actief;
+welvingsconstante;welvingsconstante;I_w;lengte^6;samenstelling;techniek;scalar;;actief;
+entropie;entropie;S;energie*thermodynamische_temperatuur^-1;samenstelling;thermodynamica;scalar;;actief;
+specifieke_warmtecapaciteit;soortelijke warmtecapaciteit;c;energie*massa^-1*thermodynamische_temperatuur^-1;samenstelling;thermodynamica;scalar;;actief;
+warmtecapaciteit;warmtecapaciteit;C;energie*thermodynamische_temperatuur^-1;samenstelling;thermodynamica;scalar;;actief;
+warmteflux;warmteflux;q;vermogen*oppervlakte^-1;samenstelling;thermodynamica;scalar;;actief;
+warmtegeleidingscoefficient;warmtegeleidingscoëfficiënt;lambda;vermogen*lengte^-1*thermodynamische_temperatuur^-1;samenstelling;thermodynamica;scalar;materiaal;actief;Warmtegeleidingsvermogen per lengte en temperatuurverschil.

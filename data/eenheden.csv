@@ -1,0 +1,97 @@
+﻿eenheid_id;naam;symbool;primaire_grootheid_id;USL;referentiestelsel;status;geldig_periode;bron_id;opmerking
+brugse_vrije_boterpond;Brugse Vrije boterpond;boterpond BV;boter_massa;kilogram[a=436449,c=-6,exact=false];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Metrische reconstructie.
+brugse_vrije_hoet_haver;Brugse Vrije hoet voor haver;hoet haver BV;haver_volume;cubic_meter[a=19856,c=-5,exact=false];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Metrische reconstructie.
+brugse_vrije_hoet_koren;Brugse Vrije hoet voor koren;hoet koren BV;koren_volume;cubic_meter[a=172,c=-3,exact=false];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Metrische reconstructie.
+brugse_vrije_maat_koren;maat koren;maat BV;koren_volume;brugse_vrije_hoet_koren[b=4];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Exact 1/4 hoet.
+brugse_vrije_spint_koren;spint koren;spint BV;koren_volume;brugse_vrije_hoet_koren[b=32];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Exact 1/32 hoet.
+brugse_vrije_vierendeel_koren;vierendeel koren;vierendeel BV;koren_volume;brugse_vrije_hoet_koren[b=16];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Exact 1/16 hoet.
+brugse_vrije_el;Brugse Vrije el;el BV;lengte;meter[a=7,c=-1,exact=false];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Metrische reconstructie.
+brugse_vrije_roede;Brugse Vrije roede;roede BV;lengte;brugse_vrije_voet[a=14];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Exact 14 voeten.
+brugse_vrije_taille;Brugse Vrije taille;taille BV;lengte;brugse_vrije_el[b=16];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Exact 1/16 el.
+brugse_vrije_voet;Brugse Vrije voet;voet BV;lengte;meter[a=2743,c=-4,exact=false];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Metrische reconstructie.
+brugse_vrije_pond;Brugse Vrije pond;pond BV;massa;kilogram[a=4639,c=-4,exact=false];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Metrische reconstructie.
+brugse_vrije_pint_vloeistof;Brugse Vrije pint;pint BV;vloeistofvolume;cubic_meter[a=5468,c=-7,exact=false];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Metrische reconstructie.
+brugse_vrije_pot_vloeistof;Brugse Vrije pot;pot BV;vloeistofvolume;brugse_vrije_pint_vloeistof[a=2];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Exact 2 pinten.
+brugse_vrije_stoop_vloeistof;Brugse Vrije stoop;stoop BV;vloeistofvolume;brugse_vrije_pint_vloeistof[a=4];brugse_vrije_16e_eeuw;historisch;16e eeuw;vandewalle_mertens_brugse_vrije;Exact 4 pinten.
+foot;foot;ft;lengte;inch[a=12];imperial;actief;;;
+inch;inch;in;lengte;meter[a=254,c=-4];imperial;actief;;;
+mile;mile;mi;lengte;yard[a=1760];imperial;actief;;;
+yard;yard;yd;lengte;foot[a=3];imperial;actief;;;
+ounce_mass;ounce mass;oz;massa;pound_mass[b=16];imperial;actief;;;
+pound_mass;pound mass;lb;massa;kilogram[a=45359237,c=-8];imperial;actief;;;
+acre;acre;ac;oppervlakte;square_meter[a=40468564224,c=-10];imperial;actief;;;
+imperial_gallon;imperial gallon;gal imp;volume;cubic_meter[a=454609,c=-8];imperial;actief;;;
+bar;bar;bar;druk;pascal[c=5];si;actief;;;
+kilopascal;kilopascal;kPa;druk;pascal[c=3];si;actief;;;
+pascal;pascal;Pa;druk;;si;actief;;;
+psi;pound per square inch;psi;druk;pascal[a=1112055403815125,b=16129,c=-11];si;actief;;;
+farad;farad;F;elektrische_capaciteit;;si;actief;;;
+siemens;siemens;S;elektrische_geleiding;;si;actief;;;
+coulomb;coulomb;C;elektrische_lading;;si;actief;;;
+volt;volt;V;elektrische_spanning;;si;actief;;;
+ampere;ampère;A;elektrische_stroom;;si;actief;;;
+ohm;ohm;Ω;elektrische_weerstand;;si;actief;;;
+joule;joule;J;energie;;si;actief;;;
+kilojoule;kilojoule;kJ;energie;joule[c=3];si;actief;;;
+kilowatt_hour;kilowattuur;kWh;energie;joule[a=36,c=5];si;actief;;;
+megajoule;megajoule;MJ;energie;joule[c=6];si;actief;;;
+watt_hour;wattuur;Wh;energie;joule[a=36,c=2];si;actief;;;
+hertz;hertz;Hz;frequentie;;si;actief;;;
+mole;mol;mol;hoeveelheid_stof;;si;actief;;;
+henry;henry;H;inductantie;;si;actief;;;
+kilonewton;kilonewton;kN;kracht;newton[c=3];si;actief;;;
+newton;newton;N;kracht;;si;actief;;;
+pound_force;pound-force;lbf;kracht;newton[a=44482216152605,c=-13];si;actief;;;
+attometer;attometer;am;lengte;meter[c=-18];si;actief;;;
+centimeter;centimeter;cm;lengte;meter[c=-2];si;actief;;;
+decameter;decameter;dam;lengte;meter[c=1];si;actief;;;
+decimeter;decimeter;dm;lengte;meter[c=-1];si;actief;;;
+exameter;exameter;Em;lengte;meter[c=18];si;actief;;;
+femtometer;femtometer;fm;lengte;meter[c=-15];si;actief;;;
+gigameter;gigameter;Gm;lengte;meter[c=9];si;actief;;;
+hectometer;hectometer;hm;lengte;meter[c=2];si;actief;;;
+kilometer;kilometer;km;lengte;meter[c=3];si;actief;;;
+megameter;megameter;Mm;lengte;meter[c=6];si;actief;;;
+meter;meter;m;lengte;;si;actief;;;
+micrometer;micrometer;µm;lengte;meter[c=-6];si;actief;;;
+millimeter;millimeter;mm;lengte;meter[c=-3];si;actief;;;
+nanometer;nanometer;nm;lengte;meter[c=-9];si;actief;;;
+petameter;petameter;Pm;lengte;meter[c=15];si;actief;;;
+picometer;picometer;pm;lengte;meter[c=-12];si;actief;;;
+quectometer;quectometer;qm;lengte;meter[c=-30];si;actief;;;
+quettameter;quettameter;Qm;lengte;meter[c=30];si;actief;;;
+ronnameter;ronnameter;Rm;lengte;meter[c=27];si;actief;;;
+rontometer;rontometer;rm;lengte;meter[c=-27];si;actief;;;
+terameter;terameter;Tm;lengte;meter[c=12];si;actief;;;
+yoctometer;yoctometer;ym;lengte;meter[c=-24];si;actief;;;
+yottameter;yottameter;Ym;lengte;meter[c=24];si;actief;;;
+zeptometer;zeptometer;zm;lengte;meter[c=-21];si;actief;;;
+zettameter;zettameter;Zm;lengte;meter[c=21];si;actief;;;
+candela;candela;cd;lichtsterkte;;si;actief;;;
+weber;weber;Wb;magnetische_flux;;si;actief;;;
+tesla;tesla;T;magnetische_fluxdichtheid;;si;actief;;;
+kilogram;kilogram;kg;massa;;si;actief;;;
+megapascal;megapascal;MPa;mechanische_spanning;pascal[c=6];si;actief;;;
+square_meter;vierkante meter;m²;oppervlakte;;si;actief;;;
+becquerel;becquerel;Bq;radioactiviteit;;si;actief;;;
+kelvin;kelvin;K;thermodynamische_temperatuur;;si;actief;;;
+second;seconde;s;tijd;;si;actief;;;
+kilowatt;kilowatt;kW;vermogen;watt[c=3];si;actief;;;
+watt;watt;W;vermogen;;si;actief;;;
+cubic_meter;kubieke meter;m³;volume;;si;actief;;;
+nautical_mile;zeemijl;nmi;lengte;meter[a=1852];si_toegelaten;actief;;;
+gram;gram;g;massa;kilogram[c=-3];si_toegelaten;actief;;;
+microgram;microgram;µg;massa;kilogram[c=-9];si_toegelaten;actief;;;
+milligram;milligram;mg;massa;kilogram[c=-6];si_toegelaten;actief;;;
+tonne;ton;t;massa;kilogram[c=3];si_toegelaten;actief;;;
+are;are;a;oppervlakte;square_meter[c=2];si_toegelaten;actief;;;
+hectare;hectare;ha;oppervlakte;square_meter[c=4];si_toegelaten;actief;;;
+day;dag;d;tijd;second[a=86400];si_toegelaten;actief;;;
+hour;uur;h;tijd;second[a=3600];si_toegelaten;actief;;;
+microsecond;microseconde;µs;tijd;second[c=-6];si_toegelaten;actief;;;
+millisecond;milliseconde;ms;tijd;second[c=-3];si_toegelaten;actief;;;
+minute;minuut;min;tijd;second[a=60];si_toegelaten;actief;;;
+hectoliter;hectoliter;hL;volume;liter[c=2];si_toegelaten;actief;;;
+liter;liter;L;volume;cubic_meter[c=-3];si_toegelaten;actief;;;
+milliliter;milliliter;mL;volume;liter[c=-3];si_toegelaten;actief;;;
+us_gallon;US gallon;gal US;volume;cubic_meter[a=3785411784,c=-12];us_customary;actief;;;
